@@ -15,10 +15,15 @@ export function Logo({ className, light = false }: { className?: string; light?:
   const c = light ? '#FFFDF9' : '#1C1512';
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <svg width="34" height="22" viewBox="0 0 34 22" fill="none" aria-hidden>
-        <path d="M1 12 L12 3 L23 12" stroke={c} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M15 7.5 L21 3.5 L25 6 L29 3 L33 6.5" stroke="#D9A441" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M5 13.5 V20.5 H19 V13.5" stroke={c} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <svg width="38" height="24" viewBox="0 0 38 24" fill="none" aria-hidden>
+        {/* sol */}
+        <circle cx="30" cy="6" r="3.2" fill="#D9A441" />
+        <path d="M30 1.5 V0 M34.5 6 H36 M27.2 2.7 L26 1.5 M32.8 2.7 L34 1.5" stroke="#D9A441" strokeWidth="1" strokeLinecap="round" />
+        {/* montañas (yunga) */}
+        <path d="M1 19 L7 10 L12 15 L17 7 L23 14 L28 9 L37 19" stroke={c} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        {/* hostería / base */}
+        <path d="M8 19.5 V22.5 H20 V19.5" stroke={c} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M11 22.5 V17.5 L14 15 L17 17.5 V22.5" stroke="#D9A441" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="leading-none">
         <div className="eyebrow !text-[9px] !tracking-[.24em]" style={{ color: light ? 'rgba(255,253,249,.7)' : '#7A6E66' }}>Hostería</div>

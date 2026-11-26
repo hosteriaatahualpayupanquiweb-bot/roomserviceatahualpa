@@ -35,6 +35,13 @@ export function AdminSettings() {
         <Input type="number" placeholder="Cargo servicio (%)" value={s.serviceFeePercent} onChange={(e: any) => setS({ ...s, serviceFeePercent: Number(e.target.value) })} />
         <Input placeholder="Propinas (ej: 0,10,15,20)" value={s.tipOptions.join(',')} onChange={(e: any) => setS({ ...s, tipOptions: e.target.value.split(',').map((x: string) => Number(x.trim())).filter((n: number) => !isNaN(n)) })} />
         <Input placeholder="Contraseña admin" value={s.adminPassword} onChange={(e: any) => setS({ ...s, adminPassword: e.target.value })} />
+        <Input placeholder="Dirección" value={s.address || ''} onChange={(e: any) => setS({ ...s, address: e.target.value })} />
+        <Input placeholder="Email de reservas" value={s.email || ''} onChange={(e: any) => setS({ ...s, email: e.target.value })} />
+        <Input placeholder="Teléfono / WhatsApp" value={s.phone || ''} onChange={(e: any) => setS({ ...s, phone: e.target.value })} />
+        <Input placeholder="Instagram (sin @)" value={s.instagram || ''} onChange={(e: any) => setS({ ...s, instagram: e.target.value })} />
+        <Input placeholder="Facebook (nombre de página)" value={s.facebook || ''} onChange={(e: any) => setS({ ...s, facebook: e.target.value })} />
+        <Input placeholder="Horario restaurante (ej: 07:00 – 01:00)" value={s.restaurantHours || ''} onChange={(e: any) => setS({ ...s, restaurantHours: e.target.value })} />
+        <Input placeholder="Horario Sky Bar (ej: 19:30 – 22:30)" value={s.skyBarHours || ''} onChange={(e: any) => setS({ ...s, skyBarHours: e.target.value })} />
         <Textarea placeholder="Bienvenida ES" value={s.welcomeText.es} onChange={(e: any) => setS({ ...s, welcomeText: { ...s.welcomeText, es: e.target.value } })} />
         <Textarea placeholder="Legal ES" value={s.legalText.es} onChange={(e: any) => setS({ ...s, legalText: { ...s.legalText, es: e.target.value } })} />
         <Button onClick={save}>Guardar</Button>

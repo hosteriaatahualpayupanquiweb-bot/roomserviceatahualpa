@@ -155,4 +155,11 @@ export type Settings = {
   wifiName?: string;
   wifiPassword?: string;
   breakfastHours?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  instagram?: string;
+  facebook?: string;
+  restaurantHours?: string;
+  skyBarHours?: string;
 };

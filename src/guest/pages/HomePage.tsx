@@ -63,7 +63,7 @@ export function HomePage() {
     <div ref={revealRef}>
       {/* ───── Hero ───── */}
       <section className="relative h-[min(78dvh,640px)] min-h-[520px] overflow-hidden bg-night text-white">
-        <img src="/img/hero/restaurante.jpg" alt="" className="absolute inset-0 h-full w-full object-cover animate-ken" />
+        <img src="/img/hero/ok.jpg" alt="Hostería Municipal Atahualpa Yupanqui, Tafí Viejo" className="absolute inset-0 h-full w-full object-cover animate-ken" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,16,14,.7)_0%,rgba(21,16,14,.1)_30%,rgba(21,16,14,.25)_55%,#15100E_100%)]" />
 
         <div className="relative z-10 flex items-center justify-between px-5 pt-5 animate-fade-in">
@@ -198,8 +198,14 @@ export function HomePage() {
       <footer className="mt-14 bg-night px-5 pb-32 pt-10 text-white/70">
         <Logo light />
         <p className="mt-5 max-w-[34ch] text-[13px] leading-relaxed">
-          Restaurante <span className="text-white">Perdido en las Cerrazones</span> · Tafí Viejo, Tucumán.
+          Restaurante <span className="text-white">Perdido en las Cerrazones</span> · Hotel 4★ · Tafí Viejo, Tucumán.
         </p>
+        {settings.address && <p className="mt-2 text-[12.5px] text-white/70">{settings.address}</p>}
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-white/60">
+          {settings.phone && <a href={`tel:${settings.phone.replace(/\s/g, '')}`} className="hover:text-white">{settings.phone}</a>}
+          {settings.email && <a href={`mailto:${settings.email}`} className="hover:text-white">{settings.email}</a>}
+          {settings.instagram && <span>@{settings.instagram.replace(/^@/, '')}</span>}
+        </div>
         <p className="mt-3 text-[12px] leading-relaxed text-white/50">{settings.legalText?.[lang]}</p>
         <div className="mt-8 flex items-center justify-between text-[11px] text-white/40">
           <span>© {now.getFullYear()} Hostería Atahualpa Yupanqui</span>
