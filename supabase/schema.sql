@@ -7,7 +7,7 @@ create table if not exists public.rs_rooms (
   created_at timestamptz default now()
 );
 create table if not exists public.rs_guests (
-  id text primary key, full_name text not null, whatsapp text, email text,
+  id text primary key, full_name text not null, dni text, whatsapp text, email text,
   language text default 'es', notes text, created_at timestamptz default now()
 );
 create table if not exists public.rs_stays (

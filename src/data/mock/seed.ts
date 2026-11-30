@@ -1,4 +1,4 @@
-import type { Category, Product, Room, Settings, Tag, Allergen, Modifier, HotelEvent, Lang } from '../../shared/types';
+import type { Category, Product, Room, Settings, Tag, Allergen, Modifier, HotelEvent, Lang, Guest, Stay } from '../../shared/types';
 
 type L = Record<Lang, string>;
 const l = (es: string, en: string, pt: string): L => ({ es, en, pt });
@@ -155,20 +155,49 @@ export const seedEvents: HotelEvent[] = [
     location: l('Mirador', 'Lookout', 'Mirante') },
 ];
 
-export const seedRooms: Room[] = Array.from({ length: 15 }, (_, i) => {
+export const seedRooms: Room[] = Array.from({ length: 25 }, (_, i) => {
   const n = i + 1;
-  const type = (n <= 8 ? 'doble' : n <= 12 ? 'triple' : 'suite') as Room['type'];
+  const type = (n <= 10 ? 'doble' : n <= 18 ? 'triple' : n <= 22 ? 'familiar' : 'suite') as Room['type'];
   return {
     id: `room_${n}`,
     number: String(n),
-    floor: n <= 5 ? 1 : n <= 10 ? 2 : 3,
+    floor: n <= 8 ? 1 : n <= 16 ? 2 : 3,
     type,
-    capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : 4,
+    capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : type === 'familiar' ? 4 : 2,
     qrToken: `tok_${n}_${Math.random().toString(36).slice(2, 8)}`,
     active: true,
     status: 'free' as const,
   };
 });
+
+const guestNames = [
+  'María González', 'Juan Pérez', 'Lucía Fernández', 'Carlos Rodríguez', 'Ana Martínez',
+  'Diego López', 'Sofía García', 'Martín Sánchez', 'Valentina Romero', 'Matías Díaz',
+  'Camila Torres', 'Sebastián Ruiz', 'Florencia Castro', 'Nicolás Herrera', 'Julieta Molina',
+  'Federico Vega', 'Agustina Silva', 'Tomás Cabrera', 'Martina Ríos', 'Lucas Acosta',
+  'Paula Mendoza', 'Ignacio Peralta', 'Daniela Campos', 'Gonzalo Vargas', 'Carolina Paz',
+];
+
+export const seedGuests: Guest[] = guestNames.map((name, i) => ({
+  id: `g_${i + 1}`,
+  fullName: name,
+  dni: String(30000000 + i * 123456).slice(0, 8),
+  whatsapp: `+54 9 381 5${String(100000 + i).slice(1)}`,
+  email: `huesped${i + 1}@example.com`,
+  language: 'es' as Lang,
+  notes: i < 5 ? 'Huésped de prueba' : undefined,
+  createdAt: new Date().toISOString(),
+}));
+
+export const seedStays: Stay[] = Array.from({ length: 5 }, (_, i) => ({
+  id: `stay_${i + 1}`,
+  roomId: `room_${i + 1}`,
+  guestId: `g_${i + 1}`,
+  checkIn: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+  checkOut: new Date(Date.now() + (3 - i) * 86400000).toISOString(),
+  status: 'active' as const,
+  notes: 'Estadía de prueba',
+}));
 
 export const seedSettings: Settings = {
   whatsappNumber: '5493815000774',

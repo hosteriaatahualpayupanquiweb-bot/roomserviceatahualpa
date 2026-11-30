@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Select, Modal, Textarea } from '../../shared/ui';
+import { Button, Card, Input, Select, Modal, Textarea, Badge } from '../../shared/ui';
 import type { HotelEvent } from '../../shared/types';
 import { EventsBanner, DayProgramme } from '../../guest/events';
 
@@ -27,6 +27,7 @@ export function AdminEvents() {
   const [events, setEvents] = useState<HotelEvent[]>([]);
   const [editing, setEditing] = useState<HotelEvent | null>(null);
   const [preview, setPreview] = useState(false);
+
   const reload = async () => {
     await repo.refresh();
     setEvents(repo.getEvents());
@@ -62,29 +63,37 @@ export function AdminEvents() {
   const sorted = [...events].sort((a, b) => a.sort - b.sort);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-serif text-2xl text-brand-deep">Eventos</h1>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h1 className="font-serif text-3xl text-brand-deep">Eventos</h1>
+          <p className="text-sm text-muted">{events.length} eventos · {events.filter(e => e.active).length} activos</p>
+        </div>
         <Button onClick={() => setEditing(newEvent())}>+ Nuevo evento</Button>
       </div>
 
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {sorted.map(e => (
-          <Card key={e.id} className="p-3 flex gap-3 items-center">
-            <div className="w-16 h-16 rounded-lg bg-card overflow-hidden shrink-0">
+          <Card key={e.id} className="p-4 flex gap-3">
+            <div className="w-20 h-20 rounded-xl bg-card overflow-hidden shrink-0">
               {e.image ? <img src={e.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-muted">Sin imagen</div>}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-brand-deep truncate">{e.title.es || '(sin título)'}</div>
-              <div className="text-xs text-muted">{e.start}{e.end ? ` – ${e.end}` : ''} · {e.location.es} · {e.featured ? 'Destacado' : ''} · {e.active ? 'Activo' : 'Inactivo'}</div>
-            </div>
-            <div className="flex gap-1 items-center">
-              <button onClick={() => move(e.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-              <button onClick={() => move(e.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
-              <Button variant="ghost" onClick={() => toggle(e.id, 'active')}>{e.active ? 'Desactivar' : 'Activar'}</Button>
-              <Button variant="ghost" onClick={() => toggle(e.id, 'featured')}>{e.featured ? 'Quitar destacado' : 'Destacar'}</Button>
-              <Button variant="ghost" onClick={() => setEditing(e)}>Editar</Button>
-              <Button variant="danger" onClick={() => remove(e.id)}>✕</Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-brand-deep truncate">{e.title.es || '(sin título)'}</span>
+                <Badge color={e.active ? 'leaf' : 'muted'}>{e.active ? 'Activo' : 'Inactivo'}</Badge>
+                {e.featured && <Badge color="sun">Destacado</Badge>}
+              </div>
+              <div className="text-xs text-muted mt-1">{e.start}{e.end ? ` – ${e.end}` : ''} · {e.location.es} · {e.kind}</div>
+              {e.price ? <div className="text-xs text-brand-terracotta mt-1">${e.price.toLocaleString('es-AR')}</div> : null}
+              <div className="flex gap-1 mt-2 flex-wrap">
+                <button onClick={() => move(e.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+                <button onClick={() => move(e.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                <Button variant="ghost" onClick={() => toggle(e.id, 'active')}>{e.active ? 'Desactivar' : 'Activar'}</Button>
+                <Button variant="ghost" onClick={() => toggle(e.id, 'featured')}>{e.featured ? 'Quitar destacado' : 'Destacar'}</Button>
+                <Button variant="ghost" onClick={() => setEditing(e)}>Editar</Button>
+                <Button variant="danger" onClick={() => remove(e.id)}>✕</Button>
+              </div>
             </div>
           </Card>
         ))}

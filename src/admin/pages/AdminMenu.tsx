@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Select, Modal, Textarea } from '../../shared/ui';
+import { Button, Card, Input, Select, Modal, Textarea, Badge } from '../../shared/ui';
 import type { Category, Product, Modifier, Tag, Allergen } from '../../shared/types';
 
 const TAGS: Tag[] = ['vegano','sin_gluten','picante','recomendado','lacteos','huevo','mariscos','frutos_secos'];
@@ -13,10 +13,13 @@ export function AdminMenu() {
   const [editingCat, setEditingCat] = useState<Category | null>(null);
   const [editingProd, setEditingProd] = useState<Product | null>(null);
   const [filterCat, setFilterCat] = useState<string>('all');
+  const [q, setQ] = useState('');
+
   const reload = async () => {
     await repo.refresh();
     setCats(repo.getCategories()); setProds(repo.getProducts());
   };
+  useEffect(() => { reload(); }, []);
 
   const moveCat = async (id: string, dir: -1 | 1) => {
     const sorted = [...cats].sort((a, b) => a.sort - b.sort);
@@ -39,7 +42,6 @@ export function AdminMenu() {
     await repo.saveProducts(prods.map(p => p.id === a.id ? a : p.id === b.id ? b : p));
     await reload();
   };
-  useEffect(() => { reload(); }, []);
 
   const saveCat = async (c: Category) => {
     const list = cats.map(x => x.id === c.id ? c : x);
@@ -65,31 +67,45 @@ export function AdminMenu() {
     await repo.saveProducts(prods.map(x => x.id === id ? p : x)); await reload();
   };
 
-  const filteredProds = prods.filter(p => filterCat === 'all' || p.categoryId === filterCat);
+  const filteredProds = prods
+    .filter(p => filterCat === 'all' || p.categoryId === filterCat)
+    .filter(p => !q || p.name.es.toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-serif text-2xl text-brand-deep">Menú</h1>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h1 className="font-serif text-3xl text-brand-deep">Menú</h1>
+          <p className="text-sm text-muted">{cats.length} categorías · {prods.length} productos</p>
+        </div>
+      </div>
+
       <div className="flex gap-2">
-        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-card'}`}>Categorías</button>
-        <button onClick={() => setTab('prods')} className={`px-4 py-2 rounded-lg text-sm ${tab === 'prods' ? 'bg-brand-deep text-white' : 'bg-card'}`}>Productos</button>
+        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>Categorías</button>
+        <button onClick={() => setTab('prods')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'prods' ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>Productos</button>
       </div>
 
       {tab === 'cats' && (
         <>
           <Button onClick={() => setEditingCat({ id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' }, sort: cats.length + 1, active: true })}>+ Nueva categoría</Button>
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cats.sort((a,b) => a.sort - b.sort).map(c => (
-              <Card key={c.id} className="p-3 flex justify-between items-center">
-                <div>
-                  <div className="font-semibold text-brand-deep">{c.name.es} <span className="text-xs text-muted">({c.name.en})</span></div>
-                  <div className="text-xs text-muted">Orden {c.sort} · {c.availableFrom ?? '—'} a {c.availableTo ?? '—'} · {c.active ? 'activa' : 'inactiva'}</div>
+              <Card key={c.id} className="p-4 flex gap-3">
+                <div className="w-16 h-16 rounded-xl bg-card overflow-hidden shrink-0">
+                  {c.image ? <img src={c.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-muted">📁</div>}
                 </div>
-                <div className="flex gap-1 items-center">
-                  <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-                  <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
-                  <Button variant="ghost" onClick={() => setEditingCat(c)}>Editar</Button>
-                  <Button variant="danger" onClick={() => removeCat(c.id)}>✕</Button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-brand-deep truncate">{c.name.es || '(sin nombre)'}</span>
+                    <Badge color={c.active ? 'leaf' : 'muted'}>{c.active ? 'Activa' : 'Inactiva'}</Badge>
+                  </div>
+                  <div className="text-xs text-muted mt-1">Orden {c.sort} · {c.availableFrom ?? '—'} a {c.availableTo ?? '—'}</div>
+                  <div className="flex gap-1 mt-2">
+                    <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+                    <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                    <Button variant="ghost" onClick={() => setEditingCat(c)}>Editar</Button>
+                    <Button variant="danger" onClick={() => removeCat(c.id)}>✕</Button>
+                  </div>
                 </div>
               </Card>
             ))}
@@ -99,33 +115,39 @@ export function AdminMenu() {
 
       {tab === 'prods' && (
         <>
-          <div className="flex gap-2 items-center flex-wrap">
-            <Select value={filterCat} onChange={(e: any) => setFilterCat(e.target.value)}>
+          <div className="flex gap-2 flex-wrap items-center">
+            <Select value={filterCat} onChange={(e: any) => setFilterCat(e.target.value)} className="w-56">
               <option value="all">Todas las categorías</option>
               {cats.map(c => <option key={c.id} value={c.id}>{c.name.es}</option>)}
             </Select>
+            <Input placeholder="Buscar producto..." value={q} onChange={(e: any) => setQ(e.target.value)} className="w-64" />
             <Button onClick={() => setEditingProd({
               id: 'prod_' + Date.now(), categoryId: cats[0]?.id ?? '', name: { es: '', en: '', pt: '' }, description: { es: '', en: '', pt: '' },
               price: 0, unit: { es: 'porción', en: 'portion', pt: 'porção' }, tags: [], allergens: [], modifiers: [], available: true, sort: prods.length + 1,
               createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
             })}>+ Nuevo producto</Button>
           </div>
-          <div className="space-y-2">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredProds.map(p => (
-              <Card key={p.id} className="p-3 flex gap-3 items-center">
-                <div className="w-12 h-12 rounded-lg bg-card overflow-hidden shrink-0">
+              <Card key={p.id} className="p-3 flex gap-3">
+                <div className="w-16 h-16 rounded-xl bg-card overflow-hidden shrink-0">
                   {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">🍽️</div>}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-brand-deep truncate">{p.name.es} {p.featured ? '⭐' : ''}</div>
-                  <div className="text-xs text-muted">${p.price.toLocaleString('es-AR')} · {p.available ? 'disponible' : 'AGOTADO'}</div>
-                </div>
-                <div className="flex gap-1 items-center">
-                  <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-                  <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
-                  <Button variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</Button>
-                  <Button variant="ghost" onClick={() => setEditingProd(p)}>Editar</Button>
-                  <Button variant="danger" onClick={() => removeProd(p.id)}>✕</Button>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-brand-deep truncate">{p.name.es || '(sin nombre)'}</span>
+                    {p.featured && <Badge color="sun">⭐</Badge>}
+                    <Badge color={p.available ? 'leaf' : 'red'}>{p.available ? 'Disponible' : 'Agotado'}</Badge>
+                  </div>
+                  <div className="text-xs text-muted mt-1">${p.price.toLocaleString('es-AR')} · {cats.find(c => c.id === p.categoryId)?.name.es}</div>
+                  <div className="flex gap-1 mt-2 flex-wrap">
+                    <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+                    <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                    <Button variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</Button>
+                    <Button variant="ghost" onClick={() => setEditingProd(p)}>Editar</Button>
+                    <Button variant="danger" onClick={() => removeProd(p.id)}>✕</Button>
+                  </div>
                 </div>
               </Card>
             ))}

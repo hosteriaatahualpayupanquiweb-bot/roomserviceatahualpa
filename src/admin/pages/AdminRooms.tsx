@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
 import { makeQRDataURL } from '../../lib/qr';
-import { Button, Card, Input, Select, Modal } from '../../shared/ui';
+import { Button, Card, Input, Select, Modal, Badge } from '../../shared/ui';
 import type { Room, Guest, Stay } from '../../shared/types';
 
 export function AdminRooms() {
@@ -12,6 +12,7 @@ export function AdminRooms() {
   const [checkinRoom, setCheckinRoom] = useState<Room | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [qrRoom, setQrRoom] = useState<Room | null>(null);
+  const [filter, setFilter] = useState<'all' | Room['status']>('all');
 
   const reload = async () => {
     await repo.refresh();
@@ -19,28 +20,23 @@ export function AdminRooms() {
   };
   useEffect(() => { reload(); }, []);
 
+  const activeStay = (roomId: string) => stays.find(s => s.roomId === roomId && s.status === 'active');
+
   const saveRoom = async (r: Room) => {
     const list = rooms.map(x => x.id === r.id ? r : x);
     if (!rooms.find(x => x.id === r.id)) list.push(r);
     await repo.saveRooms(list); await reload(); setEditing(null);
   };
-
-  const removeRoom = async (id: string) => {
-    await repo.deleteRoom(id); await reload();
-  };
-
-  const activeStay = (roomId: string) => stays.find(s => s.roomId === roomId && s.status === 'active');
+  const removeRoom = async (id: string) => { await repo.deleteRoom(id); await reload(); };
 
   const doCheckin = async (roomId: string, guestId: string, notes?: string) => {
     const stay: Stay = { id: 'stay_' + Date.now(), roomId, guestId, checkIn: new Date().toISOString(), status: 'active', notes };
-    const newStays = [...stays, stay];
-    await repo.saveStays(newStays);
+    await repo.saveStays([...stays, stay]);
     const room = rooms.find(r => r.id === roomId)!;
     room.status = 'occupied';
     await repo.saveRooms(rooms.map(r => r.id === roomId ? room : r));
     await reload(); setCheckinRoom(null);
   };
-
   const doCheckout = async (roomId: string) => {
     const stay = activeStay(roomId);
     if (stay) {
@@ -59,39 +55,68 @@ export function AdminRooms() {
     const data = await makeQRDataURL(url);
     setQrUrl(data); setQrRoom(r);
   };
-
   const downloadQR = () => {
     if (!qrUrl || !qrRoom) return;
-    const a = document.createElement('a');
-    a.href = qrUrl; a.download = `qr-habitacion-${qrRoom.number}.png`; a.click();
+    const a = document.createElement('a'); a.href = qrUrl; a.download = `qr-habitacion-${qrRoom.number}.png`; a.click();
   };
-
-  const newGuestQuick = async (name: string, whatsapp: string) => {
-    const g: Guest = { id: 'g_' + Date.now(), fullName: name, whatsapp, language: 'es', createdAt: new Date().toISOString() };
+  const newGuestQuick = async (name: string, whatsapp: string, dni: string) => {
+    const g: Guest = { id: 'g_' + Date.now(), fullName: name, dni, whatsapp, language: 'es', createdAt: new Date().toISOString() };
     await repo.saveGuests([...guests, g]); await reload(); return g.id;
   };
 
+  const filtered = filter === 'all' ? rooms : rooms.filter(r => r.status === filter);
+
+  const statusBadge = (s: Room['status']) => {
+    const map: any = { free: 'leaf', occupied: 'terracotta', cleaning: 'sun', maintenance: 'muted', out: 'red' };
+    const label: any = { free: 'Libre', occupied: 'Ocupada', cleaning: 'Limpieza', maintenance: 'Mant.', out: 'Fuera' };
+    return <Badge color={map[s]}>{label[s]}</Badge>;
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="font-serif text-2xl text-brand-deep">Habitaciones</h1>
-        <Button onClick={() => setEditing({ id: 'room_' + Date.now(), number: '', type: 'doble', capacity: 2, qrToken: 'tok_' + Math.random().toString(36).slice(2,8), active: true, status: 'free' } as Room)}>+ Nueva</Button>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h1 className="font-serif text-3xl text-brand-deep">Habitaciones</h1>
+          <p className="text-sm text-muted">{rooms.length} unidades · {rooms.filter(r => r.status === 'occupied').length} ocupadas</p>
+        </div>
+        <div className="flex gap-2">
+          <Select value={filter} onChange={(e: any) => setFilter(e.target.value)} className="w-40">
+            <option value="all">Todos los estados</option>
+            <option value="free">Libres</option>
+            <option value="occupied">Ocupadas</option>
+            <option value="cleaning">Limpieza</option>
+            <option value="maintenance">Mantenimiento</option>
+          </Select>
+          <Button onClick={() => setEditing({ id: 'room_' + Date.now(), number: '', type: 'doble', capacity: 2, qrToken: 'tok_' + Math.random().toString(36).slice(2,8), active: true, status: 'free' } as Room)}>+ Nueva</Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {rooms.map(r => {
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {filtered.map(r => {
           const stay = activeStay(r.id);
           const guest = stay ? guests.find(g => g.id === stay.guestId) : null;
           return (
-            <Card key={r.id} className="p-4 space-y-2">
-              <div className="flex justify-between items-start">
+            <Card key={r.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between">
                 <div>
-                  <div className="font-serif text-lg text-brand-deep">Hab. {r.number}</div>
+                  <div className="font-serif text-2xl text-brand-deep">Hab. {r.number}</div>
                   <div className="text-xs text-muted">{r.type} · cap. {r.capacity} · piso {r.floor ?? '-'}</div>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${r.status === 'free' ? 'bg-brand-leaf text-white' : r.status === 'occupied' ? 'bg-brand-terracotta text-white' : 'bg-muted/30 text-muted'}`}>{r.status}</span>
+                {statusBadge(r.status)}
               </div>
-              {guest && <div className="text-sm"><strong>{guest.fullName}</strong><br/><span className="text-xs text-muted">{guest.whatsapp}</span></div>}
+
+              {guest && stay && (
+                <div className="rounded-xl bg-surface p-3 text-sm space-y-1">
+                  <div className="font-semibold text-brand-deep">{guest.fullName}</div>
+                  {guest.dni && <div className="text-xs text-muted">DNI {guest.dni}</div>}
+                  <div className="text-xs text-muted">
+                    Ingreso: {new Date(stay.checkIn).toLocaleDateString('es-AR')}
+                    {stay.checkOut && ` · Salida: ${new Date(stay.checkOut).toLocaleDateString('es-AR')}`}
+                  </div>
+                  {guest.whatsapp && <div className="text-xs text-muted">{guest.whatsapp}</div>}
+                </div>
+              )}
+
               <div className="flex gap-2 flex-wrap">
                 {r.status === 'free' && <Button variant="secondary" onClick={() => setCheckinRoom(r)}>Check-in</Button>}
                 {r.status === 'occupied' && <Button variant="ghost" onClick={() => doCheckout(r.id)}>Check-out</Button>}
@@ -104,19 +129,19 @@ export function AdminRooms() {
         })}
       </div>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Habitación">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? `Habitación ${editing.number || 'nueva'}` : ''}>
         {editing && <RoomForm room={editing} onSave={saveRoom} onCancel={() => setEditing(null)} />}
       </Modal>
 
-      <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} title="Check-in">
+      <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} title={`Check-in · Hab. ${checkinRoom?.number}`}>
         {checkinRoom && <CheckinForm room={checkinRoom} guests={guests} onNewGuest={newGuestQuick} onCheckin={doCheckin} onCancel={() => setCheckinRoom(null)} />}
       </Modal>
 
-      <Modal open={!!qrUrl} onClose={() => { setQrUrl(null); setQrRoom(null); }} title={`QR Habitación ${qrRoom?.number}`}>
+      <Modal open={!!qrUrl} onClose={() => { setQrUrl(null); setQrRoom(null); }} title={`QR · Hab. ${qrRoom?.number}`}>
         {qrUrl && (
           <div className="text-center space-y-3">
-            <img src={qrUrl} alt="QR" className="mx-auto" />
-            <p className="text-xs text-muted">{window.location.origin}/r/{qrRoom?.number}?t={qrRoom?.qrToken}</p>
+            <img src={qrUrl} alt="QR" className="mx-auto rounded-lg" />
+            <p className="text-xs text-muted break-all">{window.location.origin}/r/{qrRoom?.number}?t={qrRoom?.qrToken}</p>
             <Button onClick={downloadQR}>Descargar PNG</Button>
           </div>
         )}
@@ -153,11 +178,12 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
   const [guestId, setGuestId] = useState(guests[0]?.id ?? '');
   const [name, setName] = useState('');
+  const [dni, setDni] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [notes, setNotes] = useState('');
   const submit = async () => {
     let gid = guestId;
-    if (mode === 'new') gid = await onNewGuest(name, whatsapp);
+    if (mode === 'new') gid = await onNewGuest(name, whatsapp, dni);
     await onCheckin(room.id, gid, notes);
   };
   return (
@@ -168,11 +194,12 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
       </div>
       {mode === 'existing' ? (
         <Select value={guestId} onChange={(e: any) => setGuestId(e.target.value)}>
-          {guests.map((g: Guest) => <option key={g.id} value={g.id}>{g.fullName} · {g.whatsapp}</option>)}
+          {guests.map((g: any) => <option key={g.id} value={g.id}>{g.fullName} {g.dni ? `· DNI ${g.dni}` : ''}</option>)}
         </Select>
       ) : (
         <>
-          <Input placeholder="Nombre completo" value={name} onChange={(e: any) => setName(e.target.value)} />
+          <Input placeholder="Nombre y apellido" value={name} onChange={(e: any) => setName(e.target.value)} />
+          <Input placeholder="DNI" value={dni} onChange={(e: any) => setDni(e.target.value)} />
           <Input placeholder="WhatsApp (+54...)" value={whatsapp} onChange={(e: any) => setWhatsapp(e.target.value)} />
         </>
       )}

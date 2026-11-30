@@ -1,6 +1,6 @@
 import { repo } from './repository';
 import { isSupabaseEnabled } from '../../lib/supabase';
-import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings } from '../mock/seed';
+import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings, seedGuests, seedStays } from '../mock/seed';
 
 const DATA_VERSION = 2;
 
@@ -14,6 +14,8 @@ export async function initData() {
   const outdated = current < DATA_VERSION;
 
   if (repo.getRooms().length === 0) repo.saveRooms(seedRooms);
+  if (repo.getGuests().length === 0) repo.saveGuests(seedGuests);
+  if (repo.getStays().length === 0) repo.saveStays(seedStays);
   if (outdated || repo.getCategories().length === 0) repo.saveCategories(seedCategories);
   if (outdated || repo.getProducts().length === 0) repo.saveProducts(seedProducts);
   if (outdated || repo.getEvents().length === 0) repo.saveEvents(seedEvents);

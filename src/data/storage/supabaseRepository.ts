@@ -3,7 +3,7 @@ import type {
   Room, Guest, Stay, Category, Product, Order, Settings, HotelEvent, Lang,
 } from '../../shared/types';
 import type { Repository } from './repository';
-import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings } from '../mock/seed';
+import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings, seedGuests, seedStays } from '../mock/seed';
 
 const S = () => supabase!;
 
@@ -38,6 +38,7 @@ function toGuest(g: any): Guest {
   return {
     id: g.id,
     fullName: g.full_name,
+    dni: g.dni ?? undefined,
     whatsapp: g.whatsapp ?? '',
     email: g.email ?? undefined,
     language: (g.language as Lang) || 'es',
@@ -49,6 +50,7 @@ function fromGuest(g: Guest) {
   return {
     id: g.id,
     full_name: g.fullName,
+    dni: g.dni ?? null,
     whatsapp: g.whatsapp,
     email: g.email ?? null,
     language: g.language,
@@ -248,8 +250,19 @@ export class SupabaseRepository implements Repository {
       cancelReason: o.cancel_reason ?? undefined,
     }));
 
+    // ensure 25 rooms exist (add missing ones without overwriting existing)
+    if (this.rooms.length < seedRooms.length) {
+      const existing = new Set(this.rooms.map(r => r.id));
+      const missing = seedRooms.filter(r => !existing.has(r.id));
+      if (missing.length) {
+        const { error } = await S().from('rs_rooms').upsert(missing.map(fromRoom));
+        if (!error) this.rooms = [...this.rooms, ...missing];
+      }
+    }
     // seed if empty
     if (this.rooms.length === 0) { this.rooms = seedRooms; await this.saveRooms(this.rooms); }
+    if (this.guests.length === 0) { this.guests = seedGuests; await this.saveGuests(this.guests); }
+    if (this.stays.length === 0) { this.stays = seedStays; await this.saveStays(this.stays); }
     if (this.categories.length === 0) { this.categories = seedCategories; await this.saveCategories(this.categories); }
     if (this.products.length === 0) { this.products = seedProducts; await this.saveProducts(this.products); }
     if (this.events.length === 0) { this.events = seedEvents; await this.saveEvents(this.events); }
