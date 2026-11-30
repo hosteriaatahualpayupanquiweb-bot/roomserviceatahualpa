@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Input } from '../../shared/ui';
+import { AdminButton, AdminCard, AdminInput } from '../../admin/ui';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
@@ -29,8 +29,8 @@ export function AdminReports() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Resumen' },
-    { id: 'period', label: 'Por perÃ­odo' },
-    { id: 'room', label: 'Por habitaciÃ³n' },
+    { id: 'period', label: 'Por perÃƒÂ­odo' },
+    { id: 'room', label: 'Por habitaciÃƒÂ³n' },
     { id: 'guest', label: 'Por cliente' },
     { id: 'product', label: 'Por producto' },
     { id: 'hour', label: 'Por hora' },
@@ -42,12 +42,12 @@ export function AdminReports() {
     <div className="space-y-5">
       <div>
         <h1 className="font-serif text-3xl text-slate-900">Ventas</h1>
-        <p className="text-sm text-slate-500">Reportes y exportaciÃ³n de pedidos</p>
+        <p className="text-sm text-slate-500">Reportes y exportaciÃƒÂ³n de pedidos</p>
       </div>
       <div className="flex gap-2 flex-wrap items-center">
-        <Input type="date" value={from} onChange={(e: any) => setFrom(e.target.value)} />
+        <AdminInput type="date" value={from} onChange={(e: any) => setFrom(e.target.value)} />
         <span className="text-slate-500">a</span>
-        <Input type="date" value={to} onChange={(e: any) => setTo(e.target.value)} />
+        <AdminInput type="date" value={to} onChange={(e: any) => setTo(e.target.value)} />
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-sm ${tab === t.id ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>{t.label}</button>)}
@@ -78,17 +78,17 @@ function Overview({ orders }: any) {
       <KPI label="Ingresos" value={`$${revenue.toLocaleString('es-AR')}`} />
       <KPI label="Pedidos" value={count} />
       <KPI label="Ticket promedio" value={`$${avg.toLocaleString('es-AR')}`} />
-      <KPI label="Clientes Ãºnicos" value={guests} />
+      <KPI label="Clientes ÃƒÂºnicos" value={guests} />
       <KPI label="Propina total" value={`$${tip.toLocaleString('es-AR')}`} />
       <KPI label="Cargo servicio" value={`$${fee.toLocaleString('es-AR')}`} />
-      <KPI label="Pedido mÃ¡s alto" value={`$${max.toLocaleString('es-AR')}`} />
+      <KPI label="Pedido mÃƒÂ¡s alto" value={`$${max.toLocaleString('es-AR')}`} />
       <KPI label="Cancelados" value={repo.getOrders().filter((o: any) => o.status === 'cancelado').length} />
     </div>
   );
 }
 
 function KPI({ label, value }: any) {
-  return <Card className="p-4"><div className="text-sm text-slate-500">{label}</div><div className="text-xl font-bold text-slate-900">{value}</div></Card>;
+  return <AdminCard className="p-4"><div className="text-sm text-slate-500">{label}</div><div className="text-xl font-bold text-slate-900">{value}</div></AdminCard>;
 }
 
 function ByPeriod({ orders }: any) {
@@ -100,8 +100,8 @@ function ByPeriod({ orders }: any) {
   });
   const data = Object.values(map).sort((a, b) => a.day.localeCompare(b.day));
   return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-slate-900 mb-2">Ingresos por dÃ­a</h3>
+    <AdminCard className="p-4">
+      <h3 className="font-semibold text-slate-900 mb-2">Ingresos por dÃƒÂ­a</h3>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -113,7 +113,7 @@ function ByPeriod({ orders }: any) {
           <Line type="monotone" dataKey="orders" stroke="#5B2A1F" name="Pedidos" />
         </LineChart>
       </ResponsiveContainer>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -126,8 +126,8 @@ function ByRoom({ orders }: any) {
   });
   const data = Object.values(map).sort((a, b) => b.revenue - a.revenue);
   return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-slate-900 mb-2">Ventas por habitaciÃ³n</h3>
+    <AdminCard className="p-4">
+      <h3 className="font-semibold text-slate-900 mb-2">Ventas por habitaciÃƒÂ³n</h3>
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -138,7 +138,7 @@ function ByRoom({ orders }: any) {
           <Bar dataKey="orders" fill="#5B2A1F" name="Pedidos" />
         </BarChart>
       </ResponsiveContainer>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -151,7 +151,7 @@ function ByGuest({ orders }: any) {
   });
   const data = Object.values(map).sort((a, b) => b.revenue - a.revenue);
   return (
-    <Card className="p-4">
+    <AdminCard className="p-4">
       <h3 className="font-semibold text-slate-900 mb-2">Top clientes</h3>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-slate-500"><th>Cliente</th><th>Pedidos</th><th>Ingresos</th><th>Ticket prom.</th></tr></thead>
@@ -161,7 +161,7 @@ function ByGuest({ orders }: any) {
           ))}
         </tbody>
       </table>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -176,8 +176,8 @@ function ByProduct({ orders }: any) {
   });
   const data = Object.values(map).sort((a, b) => b.revenue - a.revenue).slice(0, 12);
   return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-slate-900 mb-2">Productos mÃ¡s vendidos</h3>
+    <AdminCard className="p-4">
+      <h3 className="font-semibold text-slate-900 mb-2">Productos mÃƒÂ¡s vendidos</h3>
       <ResponsiveContainer width="100%" height={320}>
         <BarChart data={data} layout="vertical">
           <CartesianGrid strokeDasharray="3 3" />
@@ -187,7 +187,7 @@ function ByProduct({ orders }: any) {
           <Bar dataKey="revenue" fill="#C96A2B" name="Ingresos" />
         </BarChart>
       </ResponsiveContainer>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -198,8 +198,8 @@ function ByHour({ orders }: any) {
     arr[h].revenue += o.total; arr[h].orders += 1;
   });
   return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-slate-900 mb-2">Ventas por hora del dÃ­a</h3>
+    <AdminCard className="p-4">
+      <h3 className="font-semibold text-slate-900 mb-2">Ventas por hora del dÃƒÂ­a</h3>
       <ResponsiveContainer width="100%" height={280}>
         <BarChart data={arr}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -209,7 +209,7 @@ function ByHour({ orders }: any) {
           <Bar dataKey="revenue" fill="#5B2A1F" name="Ingresos" />
         </BarChart>
       </ResponsiveContainer>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -218,8 +218,8 @@ function ByPayment({ orders }: any) {
   orders.forEach((o: any) => { map[o.paymentMethod] = (map[o.paymentMethod] || 0) + o.total; });
   const data = Object.entries(map).map(([name, value]) => ({ name, value }));
   return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-slate-900 mb-2">Ventas por mÃ©todo de pago</h3>
+    <AdminCard className="p-4">
+      <h3 className="font-semibold text-slate-900 mb-2">Ventas por mÃƒÂ©todo de pago</h3>
       <ResponsiveContainer width="100%" height={280}>
         <PieChart>
           <Pie data={data} dataKey="value" nameKey="name" outerRadius={90} label>
@@ -229,7 +229,7 @@ function ByPayment({ orders }: any) {
           <Legend />
         </PieChart>
       </ResponsiveContainer>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -253,13 +253,13 @@ function Export({ orders }: any) {
     URL.revokeObjectURL(url);
   };
   return (
-    <Card className="p-4 space-y-3">
+    <AdminCard className="p-4 space-y-3">
       <h3 className="font-semibold text-slate-900">Exportar datos</h3>
       <p className="text-sm text-slate-500">Exporta los pedidos del rango seleccionado.</p>
       <div className="flex gap-2 flex-wrap">
-        <Button onClick={exportCSV}>Exportar CSV</Button>
-        <Button variant="secondary" onClick={exportJSON}>Exportar JSON</Button>
+        <AdminButton onClick={exportCSV}>Exportar CSV</AdminButton>
+        <AdminButton variant="secondary" onClick={exportJSON}>Exportar JSON</AdminButton>
       </div>
-    </Card>
+    </AdminCard>
   );
 }

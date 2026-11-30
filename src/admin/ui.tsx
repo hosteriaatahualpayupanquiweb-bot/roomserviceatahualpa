@@ -31,6 +31,10 @@ export function AdminInput({ className, ...props }: any) {
   return <input className={cn('w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400', className)} {...props} />;
 }
 
+export function AdminTextarea({ className, ...props }: any) {
+  return <textarea className={cn('w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400', className)} {...props} />;
+}
+
 export function AdminSelect({ className, ...props }: any) {
   return <select className={cn('w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400', className)} {...props} />;
 }

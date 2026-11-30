@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Select, Modal, Textarea, Badge } from '../../shared/ui';
+import { AdminButton, AdminCard, AdminInput, AdminSelect, AdminTextarea, AdminBadge } from '../../admin/ui';
+import { Modal } from '../../shared/ui';
 import type { Category, Product, Modifier, Tag, Allergen } from '../../shared/types';
 
 const TAGS: Tag[] = ['vegano','sin_gluten','picante','recomendado','lacteos','huevo','mariscos','frutos_secos'];
@@ -53,7 +54,7 @@ export function AdminMenu() {
   const saveProd = async (p: Product) => {
     if (p.featured) {
       const others = prods.filter(x => x.id !== p.id && x.featured).length;
-      if (others >= 6) { alert('MÃ¡ximo 6 productos destacados'); p.featured = false; }
+      if (others >= 6) { alert('MÃƒÂ¡ximo 6 productos destacados'); p.featured = false; }
     }
     p.updatedAt = new Date().toISOString();
     const list = prods.map(x => x.id === p.id ? p : x);
@@ -75,39 +76,39 @@ export function AdminMenu() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="font-serif text-3xl text-slate-900">MenÃº</h1>
-          <p className="text-sm text-slate-500">{cats.length} categorÃ­as Â· {prods.length} productos</p>
+          <h1 className="font-serif text-3xl text-slate-900">MenÃƒÂº</h1>
+          <p className="text-sm text-slate-500">{cats.length} categorÃƒÂ­as Ã‚Â· {prods.length} productos</p>
         </div>
       </div>
 
       <div className="flex gap-2">
-        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>CategorÃ­as</button>
+        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>CategorÃƒÂ­as</button>
         <button onClick={() => setTab('prods')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'prods' ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>Productos</button>
       </div>
 
       {tab === 'cats' && (
         <>
-          <Button onClick={() => setEditingCat({ id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' }, sort: cats.length + 1, active: true })}>+ Nueva categorÃ­a</Button>
+          <AdminButton onClick={() => setEditingCat({ id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' }, sort: cats.length + 1, active: true })}>+ Nueva categorÃƒÂ­a</AdminButton>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cats.sort((a,b) => a.sort - b.sort).map(c => (
-              <Card key={c.id} className="p-4 flex gap-3">
+              <AdminCard key={c.id} className="p-4 flex gap-3">
                 <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0">
-                  {c.image ? <img src={c.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-500">ðŸ“</div>}
+                  {c.image ? <img src={c.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-500">Ã°Å¸â€œÂ</div>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-slate-900 truncate">{c.name.es || '(sin nombre)'}</span>
-                    <Badge color={c.active ? 'leaf' : 'muted'}>{c.active ? 'Activa' : 'Inactiva'}</Badge>
+                    <AdminBadge color={c.active ? 'leaf' : 'muted'}>{c.active ? 'Activa' : 'Inactiva'}</AdminBadge>
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">Orden {c.sort} Â· {c.availableFrom ?? 'â€”'} a {c.availableTo ?? 'â€”'}</div>
+                  <div className="text-xs text-slate-500 mt-1">Orden {c.sort} Ã‚Â· {c.availableFrom ?? 'Ã¢â‚¬â€'} a {c.availableTo ?? 'Ã¢â‚¬â€'}</div>
                   <div className="flex gap-1 mt-2">
-                    <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–²</button>
-                    <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–¼</button>
-                    <Button variant="ghost" onClick={() => setEditingCat(c)}>Editar</Button>
-                    <Button variant="danger" onClick={() => removeCat(c.id)}>âœ•</Button>
+                    <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">Ã¢â€“Â²</button>
+                    <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">Ã¢â€“Â¼</button>
+                    <AdminButton variant="ghost" onClick={() => setEditingCat(c)}>Editar</AdminButton>
+                    <AdminButton variant="danger" onClick={() => removeCat(c.id)}>Ã¢Å“â€¢</AdminButton>
                   </div>
                 </div>
-              </Card>
+              </AdminCard>
             ))}
           </div>
         </>
@@ -116,46 +117,46 @@ export function AdminMenu() {
       {tab === 'prods' && (
         <>
           <div className="flex gap-2 flex-wrap items-center">
-            <Select value={filterCat} onChange={(e: any) => setFilterCat(e.target.value)} className="w-56">
-              <option value="all">Todas las categorÃ­as</option>
+            <AdminSelect value={filterCat} onChange={(e: any) => setFilterCat(e.target.value)} className="w-56">
+              <option value="all">Todas las categorÃƒÂ­as</option>
               {cats.map(c => <option key={c.id} value={c.id}>{c.name.es}</option>)}
-            </Select>
-            <Input placeholder="Buscar producto..." value={q} onChange={(e: any) => setQ(e.target.value)} className="w-64" />
-            <Button onClick={() => setEditingProd({
+            </AdminSelect>
+            <AdminInput placeholder="Buscar producto..." value={q} onChange={(e: any) => setQ(e.target.value)} className="w-64" />
+            <AdminButton onClick={() => setEditingProd({
               id: 'prod_' + Date.now(), categoryId: cats[0]?.id ?? '', name: { es: '', en: '', pt: '' }, description: { es: '', en: '', pt: '' },
-              price: 0, unit: { es: 'porciÃ³n', en: 'portion', pt: 'porÃ§Ã£o' }, tags: [], allergens: [], modifiers: [], available: true, sort: prods.length + 1,
+              price: 0, unit: { es: 'porciÃƒÂ³n', en: 'portion', pt: 'porÃƒÂ§ÃƒÂ£o' }, tags: [], allergens: [], modifiers: [], available: true, sort: prods.length + 1,
               createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-            })}>+ Nuevo producto</Button>
+            })}>+ Nuevo producto</AdminButton>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredProds.map(p => (
-              <Card key={p.id} className="p-3 flex gap-3">
+              <AdminCard key={p.id} className="p-3 flex gap-3">
                 <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0">
-                  {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">ðŸ½ï¸</div>}
+                  {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">Ã°Å¸ÂÂ½Ã¯Â¸Â</div>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-slate-900 truncate">{p.name.es || '(sin nombre)'}</span>
-                    {p.featured && <Badge color="sun">â­</Badge>}
-                    <Badge color={p.available ? 'leaf' : 'red'}>{p.available ? 'Disponible' : 'Agotado'}</Badge>
+                    {p.featured && <AdminBadge color="amber">Ã¢Â­Â</AdminBadge>}
+                    <AdminBadge color={p.available ? 'leaf' : 'red'}>{p.available ? 'Disponible' : 'Agotado'}</AdminBadge>
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">${p.price.toLocaleString('es-AR')} Â· {cats.find(c => c.id === p.categoryId)?.name.es}</div>
+                  <div className="text-xs text-slate-500 mt-1">${p.price.toLocaleString('es-AR')} Ã‚Â· {cats.find(c => c.id === p.categoryId)?.name.es}</div>
                   <div className="flex gap-1 mt-2 flex-wrap">
-                    <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–²</button>
-                    <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–¼</button>
-                    <Button variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</Button>
-                    <Button variant="ghost" onClick={() => setEditingProd(p)}>Editar</Button>
-                    <Button variant="danger" onClick={() => removeProd(p.id)}>âœ•</Button>
+                    <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">Ã¢â€“Â²</button>
+                    <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">Ã¢â€“Â¼</button>
+                    <AdminButton variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</AdminButton>
+                    <AdminButton variant="ghost" onClick={() => setEditingProd(p)}>Editar</AdminButton>
+                    <AdminButton variant="danger" onClick={() => removeProd(p.id)}>Ã¢Å“â€¢</AdminButton>
                   </div>
                 </div>
-              </Card>
+              </AdminCard>
             ))}
           </div>
         </>
       )}
 
-      <Modal open={!!editingCat} onClose={() => setEditingCat(null)} title="CategorÃ­a">
+      <Modal open={!!editingCat} onClose={() => setEditingCat(null)} title="CategorÃƒÂ­a">
         {editingCat && <CatForm cat={editingCat} onSave={saveCat} onCancel={() => setEditingCat(null)} />}
       </Modal>
       <Modal open={!!editingProd} onClose={() => setEditingProd(null)} title="Producto">
@@ -169,20 +170,20 @@ function CatForm({ cat, onSave, onCancel }: any) {
   const [c, setC] = useState(cat);
   return (
     <div className="space-y-3">
-      <Input placeholder="Nombre ES" value={c.name.es} onChange={(e: any) => setC({ ...c, name: { ...c.name, es: e.target.value } })} />
-      <Input placeholder="Nombre EN" value={c.name.en} onChange={(e: any) => setC({ ...c, name: { ...c.name, en: e.target.value } })} />
-      <Input placeholder="Nombre PT" value={c.name.pt} onChange={(e: any) => setC({ ...c, name: { ...c.name, pt: e.target.value } })} />
-      <Input type="number" placeholder="Orden" value={c.sort} onChange={(e: any) => setC({ ...c, sort: Number(e.target.value) })} />
+      <AdminInput placeholder="Nombre ES" value={c.name.es} onChange={(e: any) => setC({ ...c, name: { ...c.name, es: e.target.value } })} />
+      <AdminInput placeholder="Nombre EN" value={c.name.en} onChange={(e: any) => setC({ ...c, name: { ...c.name, en: e.target.value } })} />
+      <AdminInput placeholder="Nombre PT" value={c.name.pt} onChange={(e: any) => setC({ ...c, name: { ...c.name, pt: e.target.value } })} />
+      <AdminInput type="number" placeholder="Orden" value={c.sort} onChange={(e: any) => setC({ ...c, sort: Number(e.target.value) })} />
       <div className="flex gap-2">
-        <Input placeholder="Desde (HH:mm)" value={c.availableFrom ?? ''} onChange={(e: any) => setC({ ...c, availableFrom: e.target.value })} />
-        <Input placeholder="Hasta (HH:mm)" value={c.availableTo ?? ''} onChange={(e: any) => setC({ ...c, availableTo: e.target.value })} />
+        <AdminInput placeholder="Desde (HH:mm)" value={c.availableFrom ?? ''} onChange={(e: any) => setC({ ...c, availableFrom: e.target.value })} />
+        <AdminInput placeholder="Hasta (HH:mm)" value={c.availableTo ?? ''} onChange={(e: any) => setC({ ...c, availableTo: e.target.value })} />
       </div>
-      <Input placeholder="URL de imagen" value={c.image ?? ''} onChange={(e: any) => setC({ ...c, image: e.target.value })} />
+      <AdminInput placeholder="URL de imagen" value={c.image ?? ''} onChange={(e: any) => setC({ ...c, image: e.target.value })} />
       {c.image && <img src={c.image} alt="" className="w-24 h-24 object-cover rounded-lg" />}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.active} onChange={e => setC({ ...c, active: e.target.checked })} /> Activa</label>
       <div className="flex gap-2 justify-end">
-        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(c)}>Guardar</Button>
+        <AdminButton variant="ghost" onClick={onCancel}>Cancelar</AdminButton>
+        <AdminButton onClick={() => onSave(c)}>Guardar</AdminButton>
       </div>
     </div>
   );
@@ -212,18 +213,18 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
 
   return (
     <div className="space-y-3 max-h-[70vh] overflow-auto">
-      <Select value={p.categoryId} onChange={(e: any) => setP({ ...p, categoryId: e.target.value })}>
+      <AdminSelect value={p.categoryId} onChange={(e: any) => setP({ ...p, categoryId: e.target.value })}>
         {cats.map((c: Category) => <option key={c.id} value={c.id}>{c.name.es}</option>)}
-      </Select>
-      <Input placeholder="Nombre ES" value={p.name.es} onChange={(e: any) => setP({ ...p, name: { ...p.name, es: e.target.value } })} />
-      <Input placeholder="Nombre EN" value={p.name.en} onChange={(e: any) => setP({ ...p, name: { ...p.name, en: e.target.value } })} />
-      <Input placeholder="Nombre PT" value={p.name.pt} onChange={(e: any) => setP({ ...p, name: { ...p.name, pt: e.target.value } })} />
-      <Textarea placeholder="DescripciÃ³n ES" value={p.description.es} onChange={(e: any) => setP({ ...p, description: { ...p.description, es: e.target.value } })} />
-      <Textarea placeholder="DescripciÃ³n EN" value={p.description.en} onChange={(e: any) => setP({ ...p, description: { ...p.description, en: e.target.value } })} />
-      <Textarea placeholder="DescripciÃ³n PT" value={p.description.pt} onChange={(e: any) => setP({ ...p, description: { ...p.description, pt: e.target.value } })} />
+      </AdminSelect>
+      <AdminInput placeholder="Nombre ES" value={p.name.es} onChange={(e: any) => setP({ ...p, name: { ...p.name, es: e.target.value } })} />
+      <AdminInput placeholder="Nombre EN" value={p.name.en} onChange={(e: any) => setP({ ...p, name: { ...p.name, en: e.target.value } })} />
+      <AdminInput placeholder="Nombre PT" value={p.name.pt} onChange={(e: any) => setP({ ...p, name: { ...p.name, pt: e.target.value } })} />
+      <AdminTextarea placeholder="DescripciÃƒÂ³n ES" value={p.description.es} onChange={(e: any) => setP({ ...p, description: { ...p.description, es: e.target.value } })} />
+      <AdminTextarea placeholder="DescripciÃƒÂ³n EN" value={p.description.en} onChange={(e: any) => setP({ ...p, description: { ...p.description, en: e.target.value } })} />
+      <AdminTextarea placeholder="DescripciÃƒÂ³n PT" value={p.description.pt} onChange={(e: any) => setP({ ...p, description: { ...p.description, pt: e.target.value } })} />
       <div className="flex gap-2">
-        <Input type="number" placeholder="Precio" value={p.price} onChange={(e: any) => setP({ ...p, price: Number(e.target.value) })} />
-        <Input placeholder="Unidad ES" value={p.unit.es} onChange={(e: any) => setP({ ...p, unit: { ...p.unit, es: e.target.value } })} />
+        <AdminInput type="number" placeholder="Precio" value={p.price} onChange={(e: any) => setP({ ...p, price: Number(e.target.value) })} />
+        <AdminInput placeholder="Unidad ES" value={p.unit.es} onChange={(e: any) => setP({ ...p, unit: { ...p.unit, es: e.target.value } })} />
       </div>
       <div>
         <label className="text-sm font-semibold">Foto</label>
@@ -237,7 +238,7 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
         ))}</div>
       </div>
       <div>
-        <div className="text-sm font-semibold mb-1">AlÃ©rgenos</div>
+        <div className="text-sm font-semibold mb-1">AlÃƒÂ©rgenos</div>
         <div className="flex flex-wrap gap-1">{ALLERGENS.map(a => (
           <button key={a} onClick={() => toggleAllergen(a)} className={`px-2 py-1 rounded-full text-xs ${p.allergens.includes(a) ? 'bg-brand-red text-white' : 'bg-slate-100'}`}>{a}</button>
         ))}</div>
@@ -245,20 +246,20 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
       <div>
         <div className="flex justify-between items-center mb-1">
           <div className="text-sm font-semibold">Modificadores</div>
-          <Button variant="ghost" onClick={addMod}>+ Mod</Button>
+          <AdminButton variant="ghost" onClick={addMod}>+ Mod</AdminButton>
         </div>
         <div className="space-y-2">
           {p.modifiers.map((m: Modifier) => (
             <div key={m.id} className="border rounded-lg p-2 space-y-1">
-              <Input placeholder="Nombre ES" value={m.name.es} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, es: e.target.value } })} />
-              <Input placeholder="Nombre EN" value={m.name.en} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, en: e.target.value } })} />
-              <Input placeholder="Nombre PT" value={m.name.pt} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, pt: e.target.value } })} />
+              <AdminInput placeholder="Nombre ES" value={m.name.es} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, es: e.target.value } })} />
+              <AdminInput placeholder="Nombre EN" value={m.name.en} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, en: e.target.value } })} />
+              <AdminInput placeholder="Nombre PT" value={m.name.pt} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, pt: e.target.value } })} />
               <div className="flex gap-2">
-                <Select value={m.type} onChange={(e: any) => updateMod(m.id, { type: e.target.value })}>
+                <AdminSelect value={m.type} onChange={(e: any) => updateMod(m.id, { type: e.target.value })}>
                   <option value="remove">Quitar</option><option value="extra">Extra</option>
-                </Select>
-                <Input type="number" placeholder="Delta precio" value={m.priceDelta} onChange={(e: any) => updateMod(m.id, { priceDelta: Number(e.target.value) })} />
-                <Button variant="danger" onClick={() => removeMod(m.id)}>âœ•</Button>
+                </AdminSelect>
+                <AdminInput type="number" placeholder="Delta precio" value={m.priceDelta} onChange={(e: any) => updateMod(m.id, { priceDelta: Number(e.target.value) })} />
+                <AdminButton variant="danger" onClick={() => removeMod(m.id)}>Ã¢Å“â€¢</AdminButton>
               </div>
             </div>
           ))}
@@ -267,12 +268,12 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.available} onChange={e => setP({ ...p, available: e.target.checked })} /> Disponible</label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={!!p.featured} disabled={!p.featured && featuredCount >= 6} onChange={e => setP({ ...p, featured: e.target.checked })} />
-        Destacado (favorito de la casa) {!p.featured && featuredCount >= 6 ? '(mÃ¡ximo 6)' : ''}
+        Destacado (favorito de la casa) {!p.featured && featuredCount >= 6 ? '(mÃƒÂ¡ximo 6)' : ''}
       </label>
-      <Input type="number" placeholder="Orden" value={p.sort} onChange={(e: any) => setP({ ...p, sort: Number(e.target.value) })} />
+      <AdminInput type="number" placeholder="Orden" value={p.sort} onChange={(e: any) => setP({ ...p, sort: Number(e.target.value) })} />
       <div className="flex gap-2 justify-end">
-        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(p)}>Guardar</Button>
+        <AdminButton variant="ghost" onClick={onCancel}>Cancelar</AdminButton>
+        <AdminButton onClick={() => onSave(p)}>Guardar</AdminButton>
       </div>
     </div>
   );

@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Select, Badge } from '../../shared/ui';
+import { AdminButton, AdminCard, AdminSelect, AdminBadge } from '../../admin/ui';
 import type { Order, OrderStatus } from '../../shared/types';
 
 const statuses: OrderStatus[] = ['pendiente','aceptado','preparacion','camino','entregado','cancelado'];
 
 const statusColor = (s: OrderStatus) => ({
-  pendiente: 'sun', aceptado: 'terracotta', preparacion: 'terracotta', camino: 'deep', entregado: 'leaf', cancelado: 'red',
-} as any)[s] || 'muted';
+  pendiente: 'amber', aceptado: 'indigo', preparacion: 'indigo', camino: 'slate', entregado: 'green', cancelado: 'red',
+} as any)[s] || 'slate';
 
 export function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -50,31 +50,31 @@ export function AdminOrders() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="font-serif text-3xl text-slate-900">Pedidos</h1>
-          <p className="text-sm text-slate-500">{orders.length} en total Â· {orders.filter(o => o.status === 'pendiente').length} pendientes Â· actualizaciÃ³n cada 3s</p>
+          <p className="text-sm text-slate-500">{orders.length} en total Ã‚Â· {orders.filter(o => o.status === 'pendiente').length} pendientes Ã‚Â· actualizaciÃƒÂ³n cada 3s</p>
         </div>
-        <Select value={filter} onChange={(e: any) => setFilter(e.target.value)} className="w-44">
+        <AdminSelect value={filter} onChange={(e: any) => setFilter(e.target.value)} className="w-44">
           <option value="all">Todos</option>
           {statuses.map(s => <option key={s} value={s}>{s}</option>)}
-        </Select>
+        </AdminSelect>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <div className="space-y-3">
         {filtered.map(o => (
-          <Card key={o.id} className="p-4 space-y-3">
+          <AdminCard key={o.id} className="p-4 space-y-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
-                <div className="font-semibold text-slate-900 text-lg">Hab. {o.roomNumber} Â· {o.guestName || 'â€”'}</div>
-                <div className="text-xs text-slate-500">{new Date(o.createdAt).toLocaleString('es-AR')} Â· {o.paymentMethod} Â· ${o.total.toLocaleString('es-AR')}</div>
+                <div className="font-semibold text-slate-900 text-lg">Hab. {o.roomNumber} Ã‚Â· {o.guestName || 'Ã¢â‚¬â€'}</div>
+                <div className="text-xs text-slate-500">{new Date(o.createdAt).toLocaleString('es-AR')} Ã‚Â· {o.paymentMethod} Ã‚Â· ${o.total.toLocaleString('es-AR')}</div>
               </div>
-              <Badge color={statusColor(o.status)}>{o.status}</Badge>
+              <AdminBadge color={statusColor(o.status)}>{o.status}</AdminBadge>
             </div>
 
             <ul className="text-sm space-y-1 bg-slate-50 rounded-xl p-3">
               {o.items.map((it, i) => (
                 <li key={i} className="flex justify-between gap-2">
-                  <span>â€¢ {it.qty}Ã— {it.name} {it.modifiers?.length ? `(${it.modifiers.map(m => m.name).join(', ')})` : ''} {it.note ? `â€” "${it.note}"` : ''}</span>
+                  <span>Ã¢â‚¬Â¢ {it.qty}Ãƒâ€” {it.name} {it.modifiers?.length ? `(${it.modifiers.map(m => m.name).join(', ')})` : ''} {it.note ? `Ã¢â‚¬â€ "${it.note}"` : ''}</span>
                   <span className="text-slate-500">${it.subtotal.toLocaleString('es-AR')}</span>
                 </li>
               ))}
@@ -88,15 +88,15 @@ export function AdminOrders() {
             )}
 
             <div className="flex gap-2 flex-wrap">
-              {o.status === 'pendiente' && <Button variant="secondary" onClick={() => updateStatus(o.id, 'aceptado', { acceptedAt: new Date().toISOString() })}>Aceptar</Button>}
-              {o.status === 'aceptado' && <Button variant="secondary" onClick={() => updateStatus(o.id, 'preparacion')}>En preparaciÃ³n</Button>}
-              {o.status === 'preparacion' && <Button variant="secondary" onClick={() => updateStatus(o.id, 'camino')}>En camino</Button>}
-              {o.status === 'camino' && <Button onClick={() => updateStatus(o.id, 'entregado', { deliveredAt: new Date().toISOString() })}>Entregado</Button>}
+              {o.status === 'pendiente' && <AdminButton variant="secondary" onClick={() => updateStatus(o.id, 'aceptado', { acceptedAt: new Date().toISOString() })}>Aceptar</AdminButton>}
+              {o.status === 'aceptado' && <AdminButton variant="secondary" onClick={() => updateStatus(o.id, 'preparacion')}>En preparaciÃƒÂ³n</AdminButton>}
+              {o.status === 'preparacion' && <AdminButton variant="secondary" onClick={() => updateStatus(o.id, 'camino')}>En camino</AdminButton>}
+              {o.status === 'camino' && <AdminButton onClick={() => updateStatus(o.id, 'entregado', { deliveredAt: new Date().toISOString() })}>Entregado</AdminButton>}
               {o.status !== 'entregado' && o.status !== 'cancelado' && (
-                <Button variant="danger" onClick={() => { const r = prompt('Motivo de cancelaciÃ³n'); updateStatus(o.id, 'cancelado', { cancelReason: r || '' }); }}>Cancelar</Button>
+                <AdminButton variant="danger" onClick={() => { const r = prompt('Motivo de cancelaciÃƒÂ³n'); updateStatus(o.id, 'cancelado', { cancelReason: r || '' }); }}>Cancelar</AdminButton>
               )}
             </div>
-          </Card>
+          </AdminCard>
         ))}
         {filtered.length === 0 && <p className="text-center text-slate-500 py-8">Sin pedidos</p>}
       </div>
