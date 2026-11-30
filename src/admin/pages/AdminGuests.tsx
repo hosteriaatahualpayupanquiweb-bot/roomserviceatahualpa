@@ -7,14 +7,17 @@ export function AdminGuests() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<Guest | null>(null);
-  const reload = () => setGuests(repo.getGuests());
-  useEffect(reload, []);
-  const save = (g: Guest) => {
+  const reload = async () => {
+    await repo.refresh();
+    setGuests(repo.getGuests());
+  };
+  useEffect(() => { reload(); }, []);
+  const save = async (g: Guest) => {
     const list = guests.map(x => x.id === g.id ? g : x);
     if (!guests.find(x => x.id === g.id)) list.push(g);
-    repo.saveGuests(list); reload(); setEditing(null);
+    await repo.saveGuests(list); await reload(); setEditing(null);
   };
-  const remove = (id: string) => { repo.saveGuests(guests.filter(g => g.id !== id)); reload(); };
+  const remove = async (id: string) => { await repo.deleteGuest(id); await reload(); };
   const filtered = guests.filter(g => g.fullName.toLowerCase().includes(q.toLowerCase()) || g.whatsapp.includes(q));
   return (
     <div className="space-y-4">

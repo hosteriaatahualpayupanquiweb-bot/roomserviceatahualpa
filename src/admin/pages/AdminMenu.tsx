@@ -13,19 +13,22 @@ export function AdminMenu() {
   const [editingCat, setEditingCat] = useState<Category | null>(null);
   const [editingProd, setEditingProd] = useState<Product | null>(null);
   const [filterCat, setFilterCat] = useState<string>('all');
-  const reload = () => { setCats(repo.getCategories()); setProds(repo.getProducts()); };
+  const reload = async () => {
+    await repo.refresh();
+    setCats(repo.getCategories()); setProds(repo.getProducts());
+  };
 
-  const moveCat = (id: string, dir: -1 | 1) => {
+  const moveCat = async (id: string, dir: -1 | 1) => {
     const sorted = [...cats].sort((a, b) => a.sort - b.sort);
     const idx = sorted.findIndex(c => c.id === id);
     const ni = idx + dir;
     if (ni < 0 || ni >= sorted.length) return;
     const a = sorted[idx], b = sorted[ni];
     const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveCategories(cats.map(c => c.id === a.id ? a : c.id === b.id ? b : c));
-    reload();
+    await repo.saveCategories(cats.map(c => c.id === a.id ? a : c.id === b.id ? b : c));
+    await reload();
   };
-  const moveProd = (id: string, dir: -1 | 1) => {
+  const moveProd = async (id: string, dir: -1 | 1) => {
     const list = prods.filter(p => filterCat === 'all' || p.categoryId === filterCat);
     const sorted = [...list].sort((a, b) => a.sort - b.sort);
     const idx = sorted.findIndex(p => p.id === id);
@@ -33,19 +36,19 @@ export function AdminMenu() {
     if (ni < 0 || ni >= sorted.length) return;
     const a = sorted[idx], b = sorted[ni];
     const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveProducts(prods.map(p => p.id === a.id ? a : p.id === b.id ? b : p));
-    reload();
+    await repo.saveProducts(prods.map(p => p.id === a.id ? a : p.id === b.id ? b : p));
+    await reload();
   };
-  useEffect(reload, []);
+  useEffect(() => { reload(); }, []);
 
-  const saveCat = (c: Category) => {
+  const saveCat = async (c: Category) => {
     const list = cats.map(x => x.id === c.id ? c : x);
     if (!cats.find(x => x.id === c.id)) list.push(c);
-    repo.saveCategories(list); reload(); setEditingCat(null);
+    await repo.saveCategories(list); await reload(); setEditingCat(null);
   };
-  const removeCat = (id: string) => { repo.saveCategories(cats.filter(c => c.id !== id)); reload(); };
+  const removeCat = async (id: string) => { await repo.deleteCategory(id); await reload(); };
 
-  const saveProd = (p: Product) => {
+  const saveProd = async (p: Product) => {
     if (p.featured) {
       const others = prods.filter(x => x.id !== p.id && x.featured).length;
       if (others >= 6) { alert('Máximo 6 productos destacados'); p.featured = false; }
@@ -53,13 +56,13 @@ export function AdminMenu() {
     p.updatedAt = new Date().toISOString();
     const list = prods.map(x => x.id === p.id ? p : x);
     if (!prods.find(x => x.id === p.id)) list.push(p);
-    repo.saveProducts(list); reload(); setEditingProd(null);
+    await repo.saveProducts(list); await reload(); setEditingProd(null);
   };
-  const removeProd = (id: string) => { repo.saveProducts(prods.filter(p => p.id !== id)); reload(); };
-  const toggleAvail = (id: string) => {
+  const removeProd = async (id: string) => { await repo.deleteProduct(id); await reload(); };
+  const toggleAvail = async (id: string) => {
     const p = prods.find(x => x.id === id)!;
     p.available = !p.available; p.updatedAt = new Date().toISOString();
-    repo.saveProducts(prods.map(x => x.id === id ? p : x)); reload();
+    await repo.saveProducts(prods.map(x => x.id === id ? p : x)); await reload();
   };
 
   const filteredProds = prods.filter(p => filterCat === 'all' || p.categoryId === filterCat);

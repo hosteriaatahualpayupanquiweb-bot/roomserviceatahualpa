@@ -5,8 +5,13 @@ import { Button, Card, Input, Textarea } from '../../shared/ui';
 export function AdminSettings() {
   const [s, setS] = useState(repo.getSettings());
   const [msg, setMsg] = useState('');
-  useEffect(() => {}, []);
-  const save = () => { repo.saveSettings(s); setMsg('Guardado'); setTimeout(() => setMsg(''), 2000); };
+  useEffect(() => {
+    (async () => {
+      await repo.refresh();
+      setS(repo.getSettings());
+    })();
+  }, []);
+  const save = async () => { await repo.saveSettings(s); setMsg('Guardado'); setTimeout(() => setMsg(''), 2000); };
   const exportAll = () => {
     const blob = new Blob([repo.exportAll()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -16,10 +21,10 @@ export function AdminSettings() {
   const importAll = (e: any) => {
     const f = e.target.files?.[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = () => { try { repo.importAll(r.result as string); setS(repo.getSettings()); setMsg('Importado'); } catch { setMsg('Error al importar'); } };
+    r.onload = async () => { try { await repo.importAll(r.result as string); await repo.refresh(); setS(repo.getSettings()); setMsg('Importado'); } catch { setMsg('Error al importar'); } };
     r.readAsText(f);
   };
-  const reset = () => { if (confirm('¿Restablecer todos los datos a valores iniciales?')) { repo.reset(); window.location.reload(); } };
+  const reset = async () => { if (confirm('¿Restablecer todos los datos a valores iniciales?')) { await repo.reset(); window.location.reload(); } };
 
   return (
     <div className="space-y-4">

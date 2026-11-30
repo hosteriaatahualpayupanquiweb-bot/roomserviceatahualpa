@@ -27,33 +27,36 @@ export function AdminEvents() {
   const [events, setEvents] = useState<HotelEvent[]>([]);
   const [editing, setEditing] = useState<HotelEvent | null>(null);
   const [preview, setPreview] = useState(false);
-  const reload = () => setEvents(repo.getEvents());
-  useEffect(reload, []);
+  const reload = async () => {
+    await repo.refresh();
+    setEvents(repo.getEvents());
+  };
+  useEffect(() => { reload(); }, []);
 
-  const save = (e: HotelEvent) => {
+  const save = async (e: HotelEvent) => {
     const list = events.map(x => x.id === e.id ? e : x);
     if (!events.find(x => x.id === e.id)) list.push(e);
-    repo.saveEvents(list);
-    reload();
+    await repo.saveEvents(list);
+    await reload();
     setEditing(null);
     setPreview(true);
   };
-  const remove = (id: string) => { repo.saveEvents(events.filter(e => e.id !== id)); reload(); };
-  const toggle = (id: string, field: 'active' | 'featured') => {
+  const remove = async (id: string) => { await repo.deleteEvent(id); await reload(); };
+  const toggle = async (id: string, field: 'active' | 'featured') => {
     const e = events.find(x => x.id === id)!;
     (e as any)[field] = !(e as any)[field];
-    repo.saveEvents(events.map(x => x.id === id ? e : x));
-    reload();
+    await repo.saveEvents(events.map(x => x.id === id ? e : x));
+    await reload();
   };
-  const move = (id: string, dir: -1 | 1) => {
+  const move = async (id: string, dir: -1 | 1) => {
     const sorted = [...events].sort((a, b) => a.sort - b.sort);
     const idx = sorted.findIndex(e => e.id === id);
     const ni = idx + dir;
     if (ni < 0 || ni >= sorted.length) return;
     const a = sorted[idx], b = sorted[ni];
     const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveEvents(events.map(e => e.id === a.id ? a : e.id === b.id ? b : e));
-    reload();
+    await repo.saveEvents(events.map(e => e.id === a.id ? a : e.id === b.id ? b : e));
+    await reload();
   };
 
   const sorted = [...events].sort((a, b) => a.sort - b.sort);

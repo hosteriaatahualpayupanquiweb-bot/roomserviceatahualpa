@@ -1,11 +1,21 @@
+import { useEffect, useState } from 'react';
 import { repo } from '../../data/storage/repository';
 import { Card } from '../../shared/ui';
 
 export function AdminDashboard() {
-  const rooms = repo.getRooms();
-  const products = repo.getProducts();
-  const orders = repo.getOrders();
-  const guests = repo.getGuests();
+  const [rooms, setRooms] = useState(repo.getRooms());
+  const [products, setProducts] = useState(repo.getProducts());
+  const [orders, setOrders] = useState(repo.getOrders());
+  const [guests, setGuests] = useState(repo.getGuests());
+  useEffect(() => {
+    (async () => {
+      await repo.refresh();
+      setRooms(repo.getRooms());
+      setProducts(repo.getProducts());
+      setOrders(repo.getOrders());
+      setGuests(repo.getGuests());
+    })();
+  }, []);
   const revenue = orders.filter(o => o.status !== 'cancelado').reduce((a, b) => a + b.total, 0);
   return (
     <div className="space-y-4">

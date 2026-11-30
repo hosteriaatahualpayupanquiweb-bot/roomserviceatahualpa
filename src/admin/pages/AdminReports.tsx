@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
 import { Button, Card, Input } from '../../shared/ui';
 import {
@@ -15,7 +15,13 @@ export function AdminReports() {
   const [tab, setTab] = useState<Tab>('overview');
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const orders = repo.getOrders().filter(o => o.status !== 'cancelado');
+  const [orders, setOrders] = useState(repo.getOrders().filter(o => o.status !== 'cancelado'));
+  useEffect(() => {
+    (async () => {
+      await repo.refresh();
+      setOrders(repo.getOrders().filter(o => o.status !== 'cancelado'));
+    })();
+  }, []);
   const filtered = useMemo(() => orders.filter(o => {
     const d = parseISO(o.createdAt);
     return isWithinInterval(d, { start: startOfDay(parseISO(from)), end: endOfDay(parseISO(to)) });

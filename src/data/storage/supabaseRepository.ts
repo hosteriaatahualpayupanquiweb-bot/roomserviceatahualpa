@@ -196,6 +196,10 @@ export class SupabaseRepository implements Repository {
   private settings: Settings = {} as Settings;
 
   async init() {
+    await this.refresh();
+  }
+
+  async refresh() {
     const sb = S();
     const [rR, rG, rS, rC, rP, rE, rSet, rO] = await Promise.all([
       sb.from('rs_rooms').select('*'),
@@ -207,6 +211,15 @@ export class SupabaseRepository implements Repository {
       sb.from('rs_settings').select('*').eq('id', 1).maybeSingle(),
       sb.from('rs_orders').select('*').order('created_at', { ascending: false }),
     ]);
+    if (rR.error) throw rR.error;
+    if (rG.error) throw rG.error;
+    if (rS.error) throw rS.error;
+    if (rC.error) throw rC.error;
+    if (rP.error) throw rP.error;
+    if (rE.error) throw rE.error;
+    if (rSet.error) throw rSet.error;
+    if (rO.error) throw rO.error;
+
     this.rooms = (rR.data ?? []).map(toRoom);
     this.guests = (rG.data ?? []).map(toGuest);
     this.stays = (rS.data ?? []).map(toStay);
@@ -244,33 +257,62 @@ export class SupabaseRepository implements Repository {
   }
 
   getRooms() { return this.rooms; }
-  saveRooms(v: Room[]) {
+  async saveRooms(v: Room[]) {
     this.rooms = v;
-    // upsert all
-    S().from('rs_rooms').upsert(v.map(fromRoom)).then(() => {});
+    const { error } = await S().from('rs_rooms').upsert(v.map(fromRoom));
+    if (error) { console.error('saveRooms', error); throw error; }
+  }
+  async deleteRoom(id: string) {
+    const { error } = await S().from('rs_rooms').delete().eq('id', id);
+    if (error) { console.error('deleteRoom', error); throw error; }
+    this.rooms = this.rooms.filter(r => r.id !== id);
   }
   getGuests() { return this.guests; }
-  saveGuests(v: Guest[]) {
+  async saveGuests(v: Guest[]) {
     this.guests = v;
-    S().from('rs_guests').upsert(v.map(fromGuest)).then(() => {});
+    const { error } = await S().from('rs_guests').upsert(v.map(fromGuest));
+    if (error) { console.error('saveGuests', error); throw error; }
+  }
+  async deleteGuest(id: string) {
+    const { error } = await S().from('rs_guests').delete().eq('id', id);
+    if (error) { console.error('deleteGuest', error); throw error; }
+    this.guests = this.guests.filter(g => g.id !== id);
   }
   getStays() { return this.stays; }
-  saveStays(v: Stay[]) {
+  async saveStays(v: Stay[]) {
     this.stays = v;
-    S().from('rs_stays').upsert(v.map(fromStay)).then(() => {});
+    const { error } = await S().from('rs_stays').upsert(v.map(fromStay));
+    if (error) { console.error('saveStays', error); throw error; }
+  }
+  async deleteStay(id: string) {
+    const { error } = await S().from('rs_stays').delete().eq('id', id);
+    if (error) { console.error('deleteStay', error); throw error; }
+    this.stays = this.stays.filter(s => s.id !== id);
   }
   getCategories() { return this.categories; }
-  saveCategories(v: Category[]) {
+  async saveCategories(v: Category[]) {
     this.categories = v;
-    S().from('rs_categories').upsert(v.map(fromCategory)).then(() => {});
+    const { error } = await S().from('rs_categories').upsert(v.map(fromCategory));
+    if (error) { console.error('saveCategories', error); throw error; }
+  }
+  async deleteCategory(id: string) {
+    const { error } = await S().from('rs_categories').delete().eq('id', id);
+    if (error) { console.error('deleteCategory', error); throw error; }
+    this.categories = this.categories.filter(c => c.id !== id);
   }
   getProducts() { return this.products; }
-  saveProducts(v: Product[]) {
+  async saveProducts(v: Product[]) {
     this.products = v;
-    S().from('rs_products').upsert(v.map(fromProduct)).then(() => {});
+    const { error } = await S().from('rs_products').upsert(v.map(fromProduct));
+    if (error) { console.error('saveProducts', error); throw error; }
+  }
+  async deleteProduct(id: string) {
+    const { error } = await S().from('rs_products').delete().eq('id', id);
+    if (error) { console.error('deleteProduct', error); throw error; }
+    this.products = this.products.filter(p => p.id !== id);
   }
   getOrders() { return this.orders; }
-  saveOrders(v: Order[]) {
+  async saveOrders(v: Order[]) {
     this.orders = v;
     const rows = v.map(o => ({
       id: o.id,
@@ -292,22 +334,41 @@ export class SupabaseRepository implements Repository {
       delivered_at: o.deliveredAt ?? null,
       cancel_reason: o.cancelReason ?? null,
     }));
-    S().from('rs_orders').upsert(rows).then(() => {});
+    const { error } = await S().from('rs_orders').upsert(rows);
+    if (error) { console.error('saveOrders', error); throw error; }
   }
   getEvents() { return this.events; }
-  saveEvents(v: HotelEvent[]) {
+  async saveEvents(v: HotelEvent[]) {
     this.events = v;
-    S().from('rs_events').upsert(v.map(fromEvent)).then(() => {});
+    const { error } = await S().from('rs_events').upsert(v.map(fromEvent));
+    if (error) { console.error('saveEvents', error); throw error; }
+  }
+  async deleteEvent(id: string) {
+    const { error } = await S().from('rs_events').delete().eq('id', id);
+    if (error) { console.error('deleteEvent', error); throw error; }
+    this.events = this.events.filter(e => e.id !== id);
   }
   getSettings() { return this.settings; }
-  saveSettings(v: Settings) {
+  async saveSettings(v: Settings) {
     this.settings = v;
-    S().from('rs_settings').upsert({ id: 1, data: v }).then(() => {});
+    const { error } = await S().from('rs_settings').upsert({ id: 1, data: v });
+    if (error) { console.error('saveSettings', error); throw error; }
   }
-  reset() {
+  async reset() {
+    const sb = S();
+    await Promise.all([
+      sb.from('rs_rooms').delete().neq('id', ''),
+      sb.from('rs_guests').delete().neq('id', ''),
+      sb.from('rs_stays').delete().neq('id', ''),
+      sb.from('rs_categories').delete().neq('id', ''),
+      sb.from('rs_products').delete().neq('id', ''),
+      sb.from('rs_events').delete().neq('id', ''),
+      sb.from('rs_orders').delete().neq('id', ''),
+      sb.from('rs_settings').delete().eq('id', 1),
+    ]);
     this.rooms = []; this.guests = []; this.stays = []; this.categories = [];
     this.products = []; this.orders = []; this.events = []; this.settings = {} as Settings;
-    // not deleting remote rows here
+    await this.refresh();
   }
   exportAll() {
     return JSON.stringify({
@@ -316,15 +377,15 @@ export class SupabaseRepository implements Repository {
       orders: this.orders, events: this.events, settings: this.settings,
     }, null, 2);
   }
-  importAll(json: string) {
+  async importAll(json: string) {
     const d = JSON.parse(json);
-    if (d.rooms) this.saveRooms(d.rooms);
-    if (d.guests) this.saveGuests(d.guests);
-    if (d.stays) this.saveStays(d.stays);
-    if (d.categories) this.saveCategories(d.categories);
-    if (d.products) this.saveProducts(d.products);
-    if (d.orders) this.saveOrders(d.orders);
-    if (d.events) this.saveEvents(d.events);
-    if (d.settings) this.saveSettings(d.settings);
+    if (d.rooms) await this.saveRooms(d.rooms);
+    if (d.guests) await this.saveGuests(d.guests);
+    if (d.stays) await this.saveStays(d.stays);
+    if (d.categories) await this.saveCategories(d.categories);
+    if (d.products) await this.saveProducts(d.products);
+    if (d.orders) await this.saveOrders(d.orders);
+    if (d.events) await this.saveEvents(d.events);
+    if (d.settings) await this.saveSettings(d.settings);
   }
 }

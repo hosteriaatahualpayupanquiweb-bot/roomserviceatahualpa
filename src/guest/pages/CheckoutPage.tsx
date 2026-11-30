@@ -40,7 +40,8 @@ export function CheckoutPage() {
   const tip = Math.round(subtotal * tipPct / 100);
   const total = subtotal + serviceFee + tip;
 
-  const submit = () => {
+  const submit = async () => {
+    await repo.refresh();
     const selectedRoom = rooms.find(r => r.number === roomSel);
     const roomId = selectedRoom?.id || cart.roomId || 'demo';
     const roomNumber = roomSel || cart.roomNumber || 'Demo';
@@ -71,7 +72,7 @@ export function CheckoutPage() {
     };
     const orders = repo.getOrders();
     orders.unshift(order as any);
-    repo.saveOrders(orders);
+    await repo.saveOrders(orders);
     const msg = buildWhatsappMessage(order as any, lang);
     const url = whatsappUrl(settings.whatsappNumber, msg);
     window.open(url, '_blank');

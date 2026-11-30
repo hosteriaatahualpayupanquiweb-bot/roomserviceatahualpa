@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { repo } from '../../data/storage/repository';
 import { Button, Card, Select } from '../../shared/ui';
 import type { Order, OrderStatus } from '../../shared/types';
@@ -8,12 +8,28 @@ const statuses: OrderStatus[] = ['pendiente','aceptado','preparacion','camino','
 export function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<string>('all');
-  const reload = () => setOrders(repo.getOrders());
-  useEffect(() => { reload(); const iv = setInterval(reload, 3000); return () => clearInterval(iv); }, []);
+  const refreshing = useRef(false);
+  const reload = async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      await repo.refresh();
+      setOrders(repo.getOrders());
+    } finally {
+      refreshing.current = false;
+    }
+  };
+  useEffect(() => {
+    reload();
+    const iv = setInterval(() => { reload(); }, 3000);
+    return () => clearInterval(iv);
+  }, []);
 
-  const updateStatus = (id: string, status: OrderStatus, extra?: any) => {
+  const updateStatus = async (id: string, status: OrderStatus, extra?: any) => {
     const list = repo.getOrders().map(o => o.id === id ? { ...o, status, ...extra } : o);
-    repo.saveOrders(list); reload();
+    await repo.saveOrders(list);
+    await repo.refresh();
+    setOrders(repo.getOrders());
   };
 
   const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);

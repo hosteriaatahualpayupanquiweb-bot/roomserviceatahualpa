@@ -13,42 +13,45 @@ export function AdminRooms() {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [qrRoom, setQrRoom] = useState<Room | null>(null);
 
-  const reload = () => { setRooms(repo.getRooms()); setGuests(repo.getGuests()); setStays(repo.getStays()); };
-  useEffect(reload, []);
+  const reload = async () => {
+    await repo.refresh();
+    setRooms(repo.getRooms()); setGuests(repo.getGuests()); setStays(repo.getStays());
+  };
+  useEffect(() => { reload(); }, []);
 
-  const saveRoom = (r: Room) => {
+  const saveRoom = async (r: Room) => {
     const list = rooms.map(x => x.id === r.id ? r : x);
     if (!rooms.find(x => x.id === r.id)) list.push(r);
-    repo.saveRooms(list); reload(); setEditing(null);
+    await repo.saveRooms(list); await reload(); setEditing(null);
   };
 
-  const removeRoom = (id: string) => {
-    repo.saveRooms(rooms.filter(r => r.id !== id)); reload();
+  const removeRoom = async (id: string) => {
+    await repo.deleteRoom(id); await reload();
   };
 
   const activeStay = (roomId: string) => stays.find(s => s.roomId === roomId && s.status === 'active');
 
-  const doCheckin = (roomId: string, guestId: string, notes?: string) => {
+  const doCheckin = async (roomId: string, guestId: string, notes?: string) => {
     const stay: Stay = { id: 'stay_' + Date.now(), roomId, guestId, checkIn: new Date().toISOString(), status: 'active', notes };
     const newStays = [...stays, stay];
-    repo.saveStays(newStays);
+    await repo.saveStays(newStays);
     const room = rooms.find(r => r.id === roomId)!;
     room.status = 'occupied';
-    repo.saveRooms(rooms.map(r => r.id === roomId ? room : r));
-    reload(); setCheckinRoom(null);
+    await repo.saveRooms(rooms.map(r => r.id === roomId ? room : r));
+    await reload(); setCheckinRoom(null);
   };
 
-  const doCheckout = (roomId: string) => {
+  const doCheckout = async (roomId: string) => {
     const stay = activeStay(roomId);
     if (stay) {
       stay.status = 'checked_out';
       stay.checkOut = new Date().toISOString();
-      repo.saveStays(stays.map(s => s.id === stay.id ? stay : s));
+      await repo.saveStays(stays.map(s => s.id === stay.id ? stay : s));
     }
     const room = rooms.find(r => r.id === roomId)!;
     room.status = 'cleaning';
-    repo.saveRooms(rooms.map(r => r.id === roomId ? room : r));
-    reload();
+    await repo.saveRooms(rooms.map(r => r.id === roomId ? room : r));
+    await reload();
   };
 
   const generateQR = async (r: Room) => {
@@ -63,9 +66,9 @@ export function AdminRooms() {
     a.href = qrUrl; a.download = `qr-habitacion-${qrRoom.number}.png`; a.click();
   };
 
-  const newGuestQuick = (name: string, whatsapp: string) => {
+  const newGuestQuick = async (name: string, whatsapp: string) => {
     const g: Guest = { id: 'g_' + Date.now(), fullName: name, whatsapp, language: 'es', createdAt: new Date().toISOString() };
-    repo.saveGuests([...guests, g]); reload(); return g.id;
+    await repo.saveGuests([...guests, g]); await reload(); return g.id;
   };
 
   return (
@@ -152,10 +155,10 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [notes, setNotes] = useState('');
-  const submit = () => {
+  const submit = async () => {
     let gid = guestId;
-    if (mode === 'new') gid = onNewGuest(name, whatsapp);
-    onCheckin(room.id, gid, notes);
+    if (mode === 'new') gid = await onNewGuest(name, whatsapp);
+    await onCheckin(room.id, gid, notes);
   };
   return (
     <div className="space-y-3">
