@@ -39,8 +39,11 @@ export function AdminReports() {
   ];
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-serif text-2xl text-brand-deep">Ventas</h1>
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-serif text-3xl text-brand-deep">Ventas</h1>
+        <p className="text-sm text-muted">Reportes y exportación de pedidos</p>
+      </div>
       <div className="flex gap-2 flex-wrap items-center">
         <Input type="date" value={from} onChange={(e: any) => setFrom(e.target.value)} />
         <span className="text-muted">a</span>
