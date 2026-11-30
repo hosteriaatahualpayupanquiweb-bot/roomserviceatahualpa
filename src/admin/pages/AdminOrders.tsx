@@ -9,12 +9,17 @@ export function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<string>('all');
   const refreshing = useRef(false);
+  const [error, setError] = useState<string | null>(null);
   const reload = async () => {
     if (refreshing.current) return;
     refreshing.current = true;
     try {
       await repo.refresh();
       setOrders(repo.getOrders());
+      setError(null);
+    } catch (e: any) {
+      console.error('AdminOrders refresh error', e);
+      setError(e?.message || 'Error al cargar pedidos');
     } finally {
       refreshing.current = false;
     }
@@ -43,6 +48,7 @@ export function AdminOrders() {
           {statuses.map(s => <option key={s} value={s}>{s}</option>)}
         </Select>
       </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="space-y-3">
         {filtered.map(o => (
           <Card key={o.id} className="p-4 space-y-2">
