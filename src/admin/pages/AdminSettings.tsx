@@ -26,32 +26,58 @@ export function AdminSettings() {
   };
   const reset = async () => { if (confirm('¿Restablecer todos los datos a valores iniciales?')) { await repo.reset(); window.location.reload(); } };
 
+  const set = (patch: any) => setS((prev: any) => ({ ...prev, ...patch }));
+
   return (
-    <div className="space-y-4">
-      <h1 className="font-serif text-2xl text-brand-deep">Configuración</h1>
-      <Card className="p-4 space-y-3">
-        <h3 className="font-semibold text-brand-deep">General</h3>
-        <Input placeholder="WhatsApp restaurante (con código país)" value={s.whatsappNumber} onChange={(e: any) => setS({ ...s, whatsappNumber: e.target.value })} />
-        <div className="flex gap-2">
-          <Input type="time" value={s.roomServiceFrom} onChange={(e: any) => setS({ ...s, roomServiceFrom: e.target.value })} />
-          <Input type="time" value={s.roomServiceTo} onChange={(e: any) => setS({ ...s, roomServiceTo: e.target.value })} />
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h1 className="font-serif text-3xl text-brand-deep">Configuración</h1>
+          <p className="text-sm text-muted">Ajustes generales del hotel y del sistema</p>
         </div>
-        <Input type="number" placeholder="Cargo servicio fijo (ARS)" value={s.serviceFee} onChange={(e: any) => setS({ ...s, serviceFee: Number(e.target.value) })} />
-        <Input type="number" placeholder="Cargo servicio (%)" value={s.serviceFeePercent} onChange={(e: any) => setS({ ...s, serviceFeePercent: Number(e.target.value) })} />
-        <Input placeholder="Propinas (ej: 0,10,15,20)" value={s.tipOptions.join(',')} onChange={(e: any) => setS({ ...s, tipOptions: e.target.value.split(',').map((x: string) => Number(x.trim())).filter((n: number) => !isNaN(n)) })} />
-        <Input placeholder="Contraseña admin" value={s.adminPassword} onChange={(e: any) => setS({ ...s, adminPassword: e.target.value })} />
-        <Input placeholder="Dirección" value={s.address || ''} onChange={(e: any) => setS({ ...s, address: e.target.value })} />
-        <Input placeholder="Email de reservas" value={s.email || ''} onChange={(e: any) => setS({ ...s, email: e.target.value })} />
-        <Input placeholder="Teléfono / WhatsApp" value={s.phone || ''} onChange={(e: any) => setS({ ...s, phone: e.target.value })} />
-        <Input placeholder="Instagram (sin @)" value={s.instagram || ''} onChange={(e: any) => setS({ ...s, instagram: e.target.value })} />
-        <Input placeholder="Facebook (nombre de página)" value={s.facebook || ''} onChange={(e: any) => setS({ ...s, facebook: e.target.value })} />
-        <Input placeholder="Horario restaurante (ej: 07:00 – 01:00)" value={s.restaurantHours || ''} onChange={(e: any) => setS({ ...s, restaurantHours: e.target.value })} />
-        <Input placeholder="Horario Sky Bar (ej: 19:30 – 22:30)" value={s.skyBarHours || ''} onChange={(e: any) => setS({ ...s, skyBarHours: e.target.value })} />
-        <Textarea placeholder="Bienvenida ES" value={s.welcomeText.es} onChange={(e: any) => setS({ ...s, welcomeText: { ...s.welcomeText, es: e.target.value } })} />
-        <Textarea placeholder="Legal ES" value={s.legalText.es} onChange={(e: any) => setS({ ...s, legalText: { ...s.legalText, es: e.target.value } })} />
-        <Button onClick={save}>Guardar</Button>
-        {msg && <span className="text-brand-leaf text-sm">{msg}</span>}
-      </Card>
+        <div className="flex items-center gap-2">
+          {msg && <span className="text-brand-leaf text-sm">{msg}</span>}
+          <Button onClick={save}>Guardar cambios</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-4 space-y-3">
+          <h3 className="font-semibold text-brand-deep">General</h3>
+          <Input placeholder="WhatsApp restaurante (con código país)" value={s.whatsappNumber} onChange={(e: any) => set({ whatsappNumber: e.target.value })} />
+          <Input placeholder="Dirección" value={s.address || ''} onChange={(e: any) => set({ address: e.target.value })} />
+          <Input placeholder="Email de reservas" value={s.email || ''} onChange={(e: any) => set({ email: e.target.value })} />
+          <Input placeholder="Teléfono / WhatsApp" value={s.phone || ''} onChange={(e: any) => set({ phone: e.target.value })} />
+          <Input placeholder="Instagram (sin @)" value={s.instagram || ''} onChange={(e: any) => set({ instagram: e.target.value })} />
+          <Input placeholder="Facebook (nombre de página)" value={s.facebook || ''} onChange={(e: any) => set({ facebook: e.target.value })} />
+          <Input placeholder="Contraseña admin" value={s.adminPassword} onChange={(e: any) => set({ adminPassword: e.target.value })} />
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h3 className="font-semibold text-brand-deep">Horarios</h3>
+          <div className="flex gap-2">
+            <Input type="time" value={s.roomServiceFrom} onChange={(e: any) => set({ roomServiceFrom: e.target.value })} />
+            <Input type="time" value={s.roomServiceTo} onChange={(e: any) => set({ roomServiceTo: e.target.value })} />
+          </div>
+          <Input placeholder="Horario restaurante (ej: 07:00 – 01:00)" value={s.restaurantHours || ''} onChange={(e: any) => set({ restaurantHours: e.target.value })} />
+          <Input placeholder="Horario Sky Bar (ej: 19:30 – 22:30)" value={s.skyBarHours || ''} onChange={(e: any) => set({ skyBarHours: e.target.value })} />
+          <Input placeholder="Horario desayuno (ej: 07:00 – 10:30)" value={s.breakfastHours || ''} onChange={(e: any) => set({ breakfastHours: e.target.value })} />
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h3 className="font-semibold text-brand-deep">Pagos y servicio</h3>
+          <Input type="number" placeholder="Cargo servicio fijo (ARS)" value={s.serviceFee} onChange={(e: any) => set({ serviceFee: Number(e.target.value) })} />
+          <Input type="number" placeholder="Cargo servicio (%)" value={s.serviceFeePercent} onChange={(e: any) => set({ serviceFeePercent: Number(e.target.value) })} />
+          <Input placeholder="Propinas (ej: 0,10,15,20)" value={s.tipOptions.join(',')} onChange={(e: any) => set({ tipOptions: e.target.value.split(',').map((x: string) => Number(x.trim())).filter((n: number) => !isNaN(n)) })} />
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h3 className="font-semibold text-brand-deep">Textos</h3>
+          <Textarea placeholder="Bienvenida ES" value={s.welcomeText.es} onChange={(e: any) => set({ welcomeText: { ...s.welcomeText, es: e.target.value } })} />
+          <Textarea placeholder="Legal ES" value={s.legalText.es} onChange={(e: any) => set({ legalText: { ...s.legalText, es: e.target.value } })} />
+        </Card>
+      </div>
+
       <Card className="p-4 space-y-3">
         <h3 className="font-semibold text-brand-deep">Datos</h3>
         <div className="flex gap-2 flex-wrap">
