@@ -62,5 +62,3 @@ create policy "rs_settings_write" on public.rs_settings for all using (true) wit
 create policy "rs_categories_write" on public.rs_categories for all using (true) with check (true);
 create policy "rs_products_write" on public.rs_products for all using (true) with check (true);
 create policy "rs_events_write" on public.rs_events for all using (true) with check (true);
-```<|end|><|start|><|start|>assistant to=write<|channel|>analysis <|constrain|>xml<|message|><rfl:parameter name="path">
-C:\Users\EDC\Desktop\roomserviceatahualpa\supabase\README.md
