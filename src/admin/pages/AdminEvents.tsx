@@ -66,8 +66,8 @@ export function AdminEvents() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="font-serif text-3xl text-brand-deep">Eventos</h1>
-          <p className="text-sm text-muted">{events.length} eventos · {events.filter(e => e.active).length} activos</p>
+          <h1 className="font-serif text-3xl text-slate-900">Eventos</h1>
+          <p className="text-sm text-slate-500">{events.length} eventos Â· {events.filter(e => e.active).length} activos</p>
         </div>
         <Button onClick={() => setEditing(newEvent())}>+ Nuevo evento</Button>
       </div>
@@ -75,24 +75,24 @@ export function AdminEvents() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {sorted.map(e => (
           <Card key={e.id} className="p-4 flex gap-3">
-            <div className="w-20 h-20 rounded-xl bg-card overflow-hidden shrink-0">
-              {e.image ? <img src={e.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-muted">Sin imagen</div>}
+            <div className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden shrink-0">
+              {e.image ? <img src={e.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-500">Sin imagen</div>}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-brand-deep truncate">{e.title.es || '(sin título)'}</span>
+                <span className="font-semibold text-slate-900 truncate">{e.title.es || '(sin tÃ­tulo)'}</span>
                 <Badge color={e.active ? 'leaf' : 'muted'}>{e.active ? 'Activo' : 'Inactivo'}</Badge>
                 {e.featured && <Badge color="sun">Destacado</Badge>}
               </div>
-              <div className="text-xs text-muted mt-1">{e.start}{e.end ? ` – ${e.end}` : ''} · {e.location.es} · {e.kind}</div>
-              {e.price ? <div className="text-xs text-brand-terracotta mt-1">${e.price.toLocaleString('es-AR')}</div> : null}
+              <div className="text-xs text-slate-500 mt-1">{e.start}{e.end ? ` â€“ ${e.end}` : ''} Â· {e.location.es} Â· {e.kind}</div>
+              {e.price ? <div className="text-xs text-slate-700 mt-1">${e.price.toLocaleString('es-AR')}</div> : null}
               <div className="flex gap-1 mt-2 flex-wrap">
-                <button onClick={() => move(e.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-                <button onClick={() => move(e.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                <button onClick={() => move(e.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–²</button>
+                <button onClick={() => move(e.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–¼</button>
                 <Button variant="ghost" onClick={() => toggle(e.id, 'active')}>{e.active ? 'Desactivar' : 'Activar'}</Button>
                 <Button variant="ghost" onClick={() => toggle(e.id, 'featured')}>{e.featured ? 'Quitar destacado' : 'Destacar'}</Button>
                 <Button variant="ghost" onClick={() => setEditing(e)}>Editar</Button>
-                <Button variant="danger" onClick={() => remove(e.id)}>✕</Button>
+                <Button variant="danger" onClick={() => remove(e.id)}>âœ•</Button>
               </div>
             </div>
           </Card>
@@ -102,7 +102,7 @@ export function AdminEvents() {
       {preview && sorted.filter(e => e.active).length > 0 && (
         <Card className="p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-brand-deep">Vista previa (al guardar)</h3>
+            <h3 className="font-semibold text-slate-900">Vista previa (al guardar)</h3>
             <Button variant="ghost" onClick={() => setPreview(false)}>Cerrar</Button>
           </div>
           <EventsBanner events={sorted.filter(e => e.active)} now={new Date()} lang="es" />
@@ -124,15 +124,15 @@ function EventForm({ ev, onSave, onCancel }: any) {
   };
   return (
     <div className="space-y-3 max-h-[70vh] overflow-auto">
-      <Input placeholder="Título ES" value={e.title.es} onChange={(x: any) => updateLang('title', 'es', x.target.value)} />
-      <Input placeholder="Título EN" value={e.title.en} onChange={(x: any) => updateLang('title', 'en', x.target.value)} />
-      <Input placeholder="Título PT" value={e.title.pt} onChange={(x: any) => updateLang('title', 'pt', x.target.value)} />
-      <Textarea placeholder="Descripción ES" value={e.description.es} onChange={(x: any) => updateLang('description', 'es', x.target.value)} />
-      <Textarea placeholder="Descripción EN" value={e.description.en} onChange={(x: any) => updateLang('description', 'en', x.target.value)} />
-      <Textarea placeholder="Descripción PT" value={e.description.pt} onChange={(x: any) => updateLang('description', 'pt', x.target.value)} />
-      <Input placeholder="Ubicación ES" value={e.location.es} onChange={(x: any) => updateLang('location', 'es', x.target.value)} />
-      <Input placeholder="Ubicación EN" value={e.location.en} onChange={(x: any) => updateLang('location', 'en', x.target.value)} />
-      <Input placeholder="Ubicación PT" value={e.location.pt} onChange={(x: any) => updateLang('location', 'pt', x.target.value)} />
+      <Input placeholder="TÃ­tulo ES" value={e.title.es} onChange={(x: any) => updateLang('title', 'es', x.target.value)} />
+      <Input placeholder="TÃ­tulo EN" value={e.title.en} onChange={(x: any) => updateLang('title', 'en', x.target.value)} />
+      <Input placeholder="TÃ­tulo PT" value={e.title.pt} onChange={(x: any) => updateLang('title', 'pt', x.target.value)} />
+      <Textarea placeholder="DescripciÃ³n ES" value={e.description.es} onChange={(x: any) => updateLang('description', 'es', x.target.value)} />
+      <Textarea placeholder="DescripciÃ³n EN" value={e.description.en} onChange={(x: any) => updateLang('description', 'en', x.target.value)} />
+      <Textarea placeholder="DescripciÃ³n PT" value={e.description.pt} onChange={(x: any) => updateLang('description', 'pt', x.target.value)} />
+      <Input placeholder="UbicaciÃ³n ES" value={e.location.es} onChange={(x: any) => updateLang('location', 'es', x.target.value)} />
+      <Input placeholder="UbicaciÃ³n EN" value={e.location.en} onChange={(x: any) => updateLang('location', 'en', x.target.value)} />
+      <Input placeholder="UbicaciÃ³n PT" value={e.location.pt} onChange={(x: any) => updateLang('location', 'pt', x.target.value)} />
       <Select value={e.kind} onChange={(x: any) => setE({ ...e, kind: x.target.value })}>
         {KINDS.map(k => <option key={k} value={k}>{k}</option>)}
       </Select>

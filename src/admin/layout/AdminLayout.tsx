@@ -1,60 +1,58 @@
 import { Navigate, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../lib/store';
-import { Button } from '../../shared/ui';
 
 const nav = [
-  { to: '/admin', label: 'Dashboard', icon: '📊', hint: 'Resumen general' },
-  { to: '/admin/rooms', label: 'Habitaciones', icon: '🛏️', hint: '25 unidades' },
-  { to: '/admin/guests', label: 'Huéspedes', icon: '👤', hint: 'Registro' },
-  { to: '/admin/menu', label: 'Menú', icon: '📋', hint: 'Carta y precios' },
-  { to: '/admin/events', label: 'Eventos', icon: '🎭', hint: 'Agenda' },
-  { to: '/admin/orders', label: 'Pedidos', icon: '🧾', hint: 'En vivo' },
-  { to: '/admin/reports', label: 'Ventas', icon: '📈', hint: 'Reportes' },
-  { to: '/admin/settings', label: 'Configuración', icon: '⚙️', hint: 'Sistema' },
+  { to: '/admin', label: 'Dashboard', icon: 'ðŸ“Š' },
+  { to: '/admin/rooms', label: 'Habitaciones', icon: 'ðŸ›ï¸' },
+  { to: '/admin/guests', label: 'HuÃ©spedes', icon: 'ðŸ‘¤' },
+  { to: '/admin/menu', label: 'MenÃº', icon: 'ðŸ“‹' },
+  { to: '/admin/events', label: 'Eventos', icon: 'ðŸŽ­' },
+  { to: '/admin/orders', label: 'Pedidos', icon: 'ðŸ§¾' },
+  { to: '/admin/reports', label: 'Ventas', icon: 'ðŸ“ˆ' },
+  { to: '/admin/settings', label: 'ConfiguraciÃ³n', icon: 'âš™ï¸' },
 ];
 
 export function AdminLayout() {
   const auth = useAuth();
   if (!auth.isAdmin) return <Navigate to="/admin/login" replace />;
   return (
-    <div className="min-h-screen flex bg-surface text-ink">
-      <aside className="hidden md:flex w-64 flex-col bg-brand-deep text-white shadow-xl">
-        <div className="p-5 border-b border-white/10">
-          <div className="font-serif text-xl font-semibold">Hostería Atahualpa</div>
-          <div className="text-xs text-white/70 mt-1">Panel de administración</div>
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      <aside className="hidden md:flex w-60 flex-col bg-slate-900 text-slate-100">
+        <div className="px-5 py-4 border-b border-slate-800">
+          <div className="text-sm font-semibold tracking-tight">HosterÃ­a Atahualpa</div>
+          <div className="text-xs text-slate-400 mt-0.5">AdministraciÃ³n</div>
         </div>
         <nav className="flex-1 p-3 space-y-1 overflow-auto">
           {nav.map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/admin'}
-              className={({ isActive }) => `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${isActive ? 'bg-white/20 text-white shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
-              <span className="text-lg">{n.icon}</span>
-              <span className="flex-1">
-                <span className="block font-semibold leading-tight">{n.label}</span>
-                <span className="block text-[11px] text-white/60 leading-tight">{n.hint}</span>
-              </span>
+              className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${isActive ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'}`}>
+              <span className="text-base">{n.icon}</span>
+              <span>{n.label}</span>
             </NavLink>
           ))}
         </nav>
-        <div className="p-3 border-t border-white/10">
-          <Button variant="ghost" className="text-white w-full justify-start" onClick={() => auth.logout()}>Salir</Button>
+        <div className="p-3 border-t border-slate-800">
+          <button onClick={() => auth.logout()} className="w-full text-left px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-800/60 hover:text-white transition">Salir</button>
         </div>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="md:hidden sticky top-0 z-30 bg-brand-deep text-white px-3 py-2 flex items-center justify-between">
-          <div className="font-serif text-lg">Admin</div>
-          <Button variant="ghost" className="text-white" onClick={() => auth.logout()}>Salir</Button>
+        <header className="md:hidden sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+          <span className="text-sm font-semibold">Admin</span>
+          <button onClick={() => auth.logout()} className="text-xs text-slate-300">Salir</button>
         </header>
-        <div className="md:hidden flex gap-2 overflow-x-auto p-3 bg-surface border-b border-line">
+        <div className="md:hidden flex gap-2 overflow-x-auto p-3 bg-white border-b border-slate-200">
           {nav.map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/admin'}
-              className={({ isActive }) => `shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${isActive ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>
+              className={({ isActive }) => `shrink-0 px-3 py-1.5 rounded-full text-xs font-medium ${isActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
               {n.icon} {n.label}
             </NavLink>
           ))}
         </div>
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
-          <Outlet />
+        <main className="flex-1 p-4 md:p-8 overflow-auto">
+          <div className="max-w-7xl mx-auto">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

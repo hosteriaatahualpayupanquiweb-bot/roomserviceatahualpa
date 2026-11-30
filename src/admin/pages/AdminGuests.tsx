@@ -33,8 +33,8 @@ export function AdminGuests() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="font-serif text-3xl text-brand-deep">Huéspedes</h1>
-          <p className="text-sm text-muted">{guests.length} registrados</p>
+          <h1 className="font-serif text-3xl text-slate-900">HuÃ©spedes</h1>
+          <p className="text-sm text-slate-500">{guests.length} registrados</p>
         </div>
         <Button onClick={() => setEditing({ id: 'g_' + Date.now(), fullName: '', dni: '', whatsapp: '', language: 'es', createdAt: new Date().toISOString() })}>+ Nuevo</Button>
       </div>
@@ -50,17 +50,17 @@ export function AdminGuests() {
             <Card key={g.id} className="p-4 space-y-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="font-semibold text-brand-deep">{g.fullName}</div>
-                  {g.dni && <div className="text-xs text-muted">DNI {g.dni}</div>}
+                  <div className="font-semibold text-slate-900">{g.fullName}</div>
+                  {g.dni && <div className="text-xs text-slate-500">DNI {g.dni}</div>}
                 </div>
                 {stay && <Badge color="terracotta">En casa</Badge>}
               </div>
-              <div className="text-xs text-muted space-y-0.5">
+              <div className="text-xs text-slate-500 space-y-0.5">
                 {g.whatsapp && <div>{g.whatsapp}</div>}
                 {g.email && <div>{g.email}</div>}
-                {stay && <div>Hab. {roomsNumber(stay.roomId)} · {new Date(stay.checkIn).toLocaleDateString('es-AR')} → {stay.checkOut ? new Date(stay.checkOut).toLocaleDateString('es-AR') : '—'}</div>}
+                {stay && <div>Hab. {roomsNumber(stay.roomId)} Â· {new Date(stay.checkIn).toLocaleDateString('es-AR')} â†’ {stay.checkOut ? new Date(stay.checkOut).toLocaleDateString('es-AR') : 'â€”'}</div>}
               </div>
-              {g.notes && <div className="text-xs italic text-muted">{g.notes}</div>}
+              {g.notes && <div className="text-xs italic text-slate-500">{g.notes}</div>}
               <div className="flex gap-2 pt-1">
                 <Button variant="ghost" onClick={() => setEditing(g)}>Editar</Button>
                 <Button variant="danger" onClick={() => remove(g.id)}>Eliminar</Button>
@@ -68,10 +68,10 @@ export function AdminGuests() {
             </Card>
           );
         })}
-        {filtered.length === 0 && <p className="text-sm text-muted col-span-full">Sin huéspedes que coincidan</p>}
+        {filtered.length === 0 && <p className="text-sm text-slate-500 col-span-full">Sin huÃ©spedes que coincidan</p>}
       </div>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? 'Huésped' : ''}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? 'HuÃ©sped' : ''}>
         {editing && <GuestForm guest={editing} onSave={save} onCancel={() => setEditing(null)} />}
       </Modal>
     </div>
@@ -90,8 +90,8 @@ function GuestForm({ guest, onSave, onCancel }: any) {
       <Input placeholder="DNI" value={g.dni ?? ''} onChange={(e: any) => setG({ ...g, dni: e.target.value })} />
       <Input placeholder="WhatsApp (+54...)" value={g.whatsapp} onChange={(e: any) => setG({ ...g, whatsapp: e.target.value })} />
       <Input placeholder="Email" value={g.email ?? ''} onChange={(e: any) => setG({ ...g, email: e.target.value })} />
-      <select value={g.language} onChange={(e: any) => setG({ ...g, language: e.target.value })} className="w-full rounded-xl border border-brand-deep/20 px-3 py-2.5 text-sm">
-        <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
+      <select value={g.language} onChange={(e: any) => setG({ ...g, language: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+        <option value="es">EspaÃ±ol</option><option value="en">English</option><option value="pt">PortuguÃªs</option>
       </select>
       <Input placeholder="Notas" value={g.notes ?? ''} onChange={(e: any) => setG({ ...g, notes: e.target.value })} />
       <div className="flex gap-2 justify-end">

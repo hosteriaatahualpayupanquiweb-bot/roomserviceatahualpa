@@ -76,8 +76,8 @@ export function AdminRooms() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="font-serif text-3xl text-brand-deep">Habitaciones</h1>
-          <p className="text-sm text-muted">{rooms.length} unidades · {rooms.filter(r => r.status === 'occupied').length} ocupadas</p>
+          <h1 className="font-serif text-3xl text-slate-900">Habitaciones</h1>
+          <p className="text-sm text-slate-500">{rooms.length} unidades Â· {rooms.filter(r => r.status === 'occupied').length} ocupadas</p>
         </div>
         <div className="flex gap-2">
           <Select value={filter} onChange={(e: any) => setFilter(e.target.value)} className="w-40">
@@ -99,21 +99,21 @@ export function AdminRooms() {
             <Card key={r.id} className="p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="font-serif text-2xl text-brand-deep">Hab. {r.number}</div>
-                  <div className="text-xs text-muted">{r.type} · cap. {r.capacity} · piso {r.floor ?? '-'}</div>
+                  <div className="font-serif text-2xl text-slate-900">Hab. {r.number}</div>
+                  <div className="text-xs text-slate-500">{r.type} Â· cap. {r.capacity} Â· piso {r.floor ?? '-'}</div>
                 </div>
                 {statusBadge(r.status)}
               </div>
 
               {guest && stay && (
-                <div className="rounded-xl bg-surface p-3 text-sm space-y-1">
-                  <div className="font-semibold text-brand-deep">{guest.fullName}</div>
-                  {guest.dni && <div className="text-xs text-muted">DNI {guest.dni}</div>}
-                  <div className="text-xs text-muted">
+                <div className="rounded-xl bg-slate-50 p-3 text-sm space-y-1">
+                  <div className="font-semibold text-slate-900">{guest.fullName}</div>
+                  {guest.dni && <div className="text-xs text-slate-500">DNI {guest.dni}</div>}
+                  <div className="text-xs text-slate-500">
                     Ingreso: {new Date(stay.checkIn).toLocaleDateString('es-AR')}
-                    {stay.checkOut && ` · Salida: ${new Date(stay.checkOut).toLocaleDateString('es-AR')}`}
+                    {stay.checkOut && ` Â· Salida: ${new Date(stay.checkOut).toLocaleDateString('es-AR')}`}
                   </div>
-                  {guest.whatsapp && <div className="text-xs text-muted">{guest.whatsapp}</div>}
+                  {guest.whatsapp && <div className="text-xs text-slate-500">{guest.whatsapp}</div>}
                 </div>
               )}
 
@@ -122,26 +122,26 @@ export function AdminRooms() {
                 {r.status === 'occupied' && <Button variant="ghost" onClick={() => doCheckout(r.id)}>Check-out</Button>}
                 <Button variant="ghost" onClick={() => generateQR(r)}>QR</Button>
                 <Button variant="ghost" onClick={() => setEditing(r)}>Editar</Button>
-                <Button variant="danger" onClick={() => removeRoom(r.id)}>✕</Button>
+                <Button variant="danger" onClick={() => removeRoom(r.id)}>âœ•</Button>
               </div>
             </Card>
           );
         })}
       </div>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? `Habitación ${editing.number || 'nueva'}` : ''}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? `HabitaciÃ³n ${editing.number || 'nueva'}` : ''}>
         {editing && <RoomForm room={editing} onSave={saveRoom} onCancel={() => setEditing(null)} />}
       </Modal>
 
-      <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} title={`Check-in · Hab. ${checkinRoom?.number}`}>
+      <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} title={`Check-in Â· Hab. ${checkinRoom?.number}`}>
         {checkinRoom && <CheckinForm room={checkinRoom} guests={guests} onNewGuest={newGuestQuick} onCheckin={doCheckin} onCancel={() => setCheckinRoom(null)} />}
       </Modal>
 
-      <Modal open={!!qrUrl} onClose={() => { setQrUrl(null); setQrRoom(null); }} title={`QR · Hab. ${qrRoom?.number}`}>
+      <Modal open={!!qrUrl} onClose={() => { setQrUrl(null); setQrRoom(null); }} title={`QR Â· Hab. ${qrRoom?.number}`}>
         {qrUrl && (
           <div className="text-center space-y-3">
             <img src={qrUrl} alt="QR" className="mx-auto rounded-lg" />
-            <p className="text-xs text-muted break-all">{window.location.origin}/r/{qrRoom?.number}?t={qrRoom?.qrToken}</p>
+            <p className="text-xs text-slate-500 break-all">{window.location.origin}/r/{qrRoom?.number}?t={qrRoom?.qrToken}</p>
             <Button onClick={downloadQR}>Descargar PNG</Button>
           </div>
         )}
@@ -154,7 +154,7 @@ function RoomForm({ room, onSave, onCancel }: any) {
   const [r, setR] = useState(room);
   return (
     <div className="space-y-3">
-      <div><label className="text-sm">Número</label><Input value={r.number} onChange={(e: any) => setR({ ...r, number: e.target.value })} /></div>
+      <div><label className="text-sm">NÃºmero</label><Input value={r.number} onChange={(e: any) => setR({ ...r, number: e.target.value })} /></div>
       <div><label className="text-sm">Tipo</label>
         <Select value={r.type} onChange={(e: any) => setR({ ...r, type: e.target.value })}>
           <option value="simple">Simple</option><option value="doble">Doble</option><option value="triple">Triple</option><option value="familiar">Familiar</option><option value="suite">Suite</option>
@@ -189,12 +189,12 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <button onClick={() => setMode('existing')} className={`px-3 py-1 rounded-full text-sm ${mode === 'existing' ? 'bg-brand-deep text-white' : 'bg-card'}`}>Existente</button>
-        <button onClick={() => setMode('new')} className={`px-3 py-1 rounded-full text-sm ${mode === 'new' ? 'bg-brand-deep text-white' : 'bg-card'}`}>Nuevo</button>
+        <button onClick={() => setMode('existing')} className={`px-3 py-1 rounded-full text-sm ${mode === 'existing' ? 'bg-brand-deep text-white' : 'bg-slate-100'}`}>Existente</button>
+        <button onClick={() => setMode('new')} className={`px-3 py-1 rounded-full text-sm ${mode === 'new' ? 'bg-brand-deep text-white' : 'bg-slate-100'}`}>Nuevo</button>
       </div>
       {mode === 'existing' ? (
         <Select value={guestId} onChange={(e: any) => setGuestId(e.target.value)}>
-          {guests.map((g: any) => <option key={g.id} value={g.id}>{g.fullName} {g.dni ? `· DNI ${g.dni}` : ''}</option>)}
+          {guests.map((g: any) => <option key={g.id} value={g.id}>{g.fullName} {g.dni ? `Â· DNI ${g.dni}` : ''}</option>)}
         </Select>
       ) : (
         <>

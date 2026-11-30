@@ -53,7 +53,7 @@ export function AdminMenu() {
   const saveProd = async (p: Product) => {
     if (p.featured) {
       const others = prods.filter(x => x.id !== p.id && x.featured).length;
-      if (others >= 6) { alert('Máximo 6 productos destacados'); p.featured = false; }
+      if (others >= 6) { alert('MÃ¡ximo 6 productos destacados'); p.featured = false; }
     }
     p.updatedAt = new Date().toISOString();
     const list = prods.map(x => x.id === p.id ? p : x);
@@ -75,36 +75,36 @@ export function AdminMenu() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 className="font-serif text-3xl text-brand-deep">Menú</h1>
-          <p className="text-sm text-muted">{cats.length} categorías · {prods.length} productos</p>
+          <h1 className="font-serif text-3xl text-slate-900">MenÃº</h1>
+          <p className="text-sm text-slate-500">{cats.length} categorÃ­as Â· {prods.length} productos</p>
         </div>
       </div>
 
       <div className="flex gap-2">
-        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>Categorías</button>
-        <button onClick={() => setTab('prods')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'prods' ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>Productos</button>
+        <button onClick={() => setTab('cats')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'cats' ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>CategorÃ­as</button>
+        <button onClick={() => setTab('prods')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${tab === 'prods' ? 'bg-brand-deep text-white' : 'bg-slate-100 text-slate-900'}`}>Productos</button>
       </div>
 
       {tab === 'cats' && (
         <>
-          <Button onClick={() => setEditingCat({ id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' }, sort: cats.length + 1, active: true })}>+ Nueva categoría</Button>
+          <Button onClick={() => setEditingCat({ id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' }, sort: cats.length + 1, active: true })}>+ Nueva categorÃ­a</Button>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cats.sort((a,b) => a.sort - b.sort).map(c => (
               <Card key={c.id} className="p-4 flex gap-3">
-                <div className="w-16 h-16 rounded-xl bg-card overflow-hidden shrink-0">
-                  {c.image ? <img src={c.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-muted">📁</div>}
+                <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0">
+                  {c.image ? <img src={c.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-500">ðŸ“</div>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-brand-deep truncate">{c.name.es || '(sin nombre)'}</span>
+                    <span className="font-semibold text-slate-900 truncate">{c.name.es || '(sin nombre)'}</span>
                     <Badge color={c.active ? 'leaf' : 'muted'}>{c.active ? 'Activa' : 'Inactiva'}</Badge>
                   </div>
-                  <div className="text-xs text-muted mt-1">Orden {c.sort} · {c.availableFrom ?? '—'} a {c.availableTo ?? '—'}</div>
+                  <div className="text-xs text-slate-500 mt-1">Orden {c.sort} Â· {c.availableFrom ?? 'â€”'} a {c.availableTo ?? 'â€”'}</div>
                   <div className="flex gap-1 mt-2">
-                    <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-                    <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                    <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–²</button>
+                    <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–¼</button>
                     <Button variant="ghost" onClick={() => setEditingCat(c)}>Editar</Button>
-                    <Button variant="danger" onClick={() => removeCat(c.id)}>✕</Button>
+                    <Button variant="danger" onClick={() => removeCat(c.id)}>âœ•</Button>
                   </div>
                 </div>
               </Card>
@@ -117,13 +117,13 @@ export function AdminMenu() {
         <>
           <div className="flex gap-2 flex-wrap items-center">
             <Select value={filterCat} onChange={(e: any) => setFilterCat(e.target.value)} className="w-56">
-              <option value="all">Todas las categorías</option>
+              <option value="all">Todas las categorÃ­as</option>
               {cats.map(c => <option key={c.id} value={c.id}>{c.name.es}</option>)}
             </Select>
             <Input placeholder="Buscar producto..." value={q} onChange={(e: any) => setQ(e.target.value)} className="w-64" />
             <Button onClick={() => setEditingProd({
               id: 'prod_' + Date.now(), categoryId: cats[0]?.id ?? '', name: { es: '', en: '', pt: '' }, description: { es: '', en: '', pt: '' },
-              price: 0, unit: { es: 'porción', en: 'portion', pt: 'porção' }, tags: [], allergens: [], modifiers: [], available: true, sort: prods.length + 1,
+              price: 0, unit: { es: 'porciÃ³n', en: 'portion', pt: 'porÃ§Ã£o' }, tags: [], allergens: [], modifiers: [], available: true, sort: prods.length + 1,
               createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
             })}>+ Nuevo producto</Button>
           </div>
@@ -131,22 +131,22 @@ export function AdminMenu() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredProds.map(p => (
               <Card key={p.id} className="p-3 flex gap-3">
-                <div className="w-16 h-16 rounded-xl bg-card overflow-hidden shrink-0">
-                  {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">🍽️</div>}
+                <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0">
+                  {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">ðŸ½ï¸</div>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-brand-deep truncate">{p.name.es || '(sin nombre)'}</span>
-                    {p.featured && <Badge color="sun">⭐</Badge>}
+                    <span className="font-semibold text-slate-900 truncate">{p.name.es || '(sin nombre)'}</span>
+                    {p.featured && <Badge color="sun">â­</Badge>}
                     <Badge color={p.available ? 'leaf' : 'red'}>{p.available ? 'Disponible' : 'Agotado'}</Badge>
                   </div>
-                  <div className="text-xs text-muted mt-1">${p.price.toLocaleString('es-AR')} · {cats.find(c => c.id === p.categoryId)?.name.es}</div>
+                  <div className="text-xs text-slate-500 mt-1">${p.price.toLocaleString('es-AR')} Â· {cats.find(c => c.id === p.categoryId)?.name.es}</div>
                   <div className="flex gap-1 mt-2 flex-wrap">
-                    <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
-                    <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+                    <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–²</button>
+                    <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-slate-100 text-xs">â–¼</button>
                     <Button variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</Button>
                     <Button variant="ghost" onClick={() => setEditingProd(p)}>Editar</Button>
-                    <Button variant="danger" onClick={() => removeProd(p.id)}>✕</Button>
+                    <Button variant="danger" onClick={() => removeProd(p.id)}>âœ•</Button>
                   </div>
                 </div>
               </Card>
@@ -155,7 +155,7 @@ export function AdminMenu() {
         </>
       )}
 
-      <Modal open={!!editingCat} onClose={() => setEditingCat(null)} title="Categoría">
+      <Modal open={!!editingCat} onClose={() => setEditingCat(null)} title="CategorÃ­a">
         {editingCat && <CatForm cat={editingCat} onSave={saveCat} onCancel={() => setEditingCat(null)} />}
       </Modal>
       <Modal open={!!editingProd} onClose={() => setEditingProd(null)} title="Producto">
@@ -218,9 +218,9 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
       <Input placeholder="Nombre ES" value={p.name.es} onChange={(e: any) => setP({ ...p, name: { ...p.name, es: e.target.value } })} />
       <Input placeholder="Nombre EN" value={p.name.en} onChange={(e: any) => setP({ ...p, name: { ...p.name, en: e.target.value } })} />
       <Input placeholder="Nombre PT" value={p.name.pt} onChange={(e: any) => setP({ ...p, name: { ...p.name, pt: e.target.value } })} />
-      <Textarea placeholder="Descripción ES" value={p.description.es} onChange={(e: any) => setP({ ...p, description: { ...p.description, es: e.target.value } })} />
-      <Textarea placeholder="Descripción EN" value={p.description.en} onChange={(e: any) => setP({ ...p, description: { ...p.description, en: e.target.value } })} />
-      <Textarea placeholder="Descripción PT" value={p.description.pt} onChange={(e: any) => setP({ ...p, description: { ...p.description, pt: e.target.value } })} />
+      <Textarea placeholder="DescripciÃ³n ES" value={p.description.es} onChange={(e: any) => setP({ ...p, description: { ...p.description, es: e.target.value } })} />
+      <Textarea placeholder="DescripciÃ³n EN" value={p.description.en} onChange={(e: any) => setP({ ...p, description: { ...p.description, en: e.target.value } })} />
+      <Textarea placeholder="DescripciÃ³n PT" value={p.description.pt} onChange={(e: any) => setP({ ...p, description: { ...p.description, pt: e.target.value } })} />
       <div className="flex gap-2">
         <Input type="number" placeholder="Precio" value={p.price} onChange={(e: any) => setP({ ...p, price: Number(e.target.value) })} />
         <Input placeholder="Unidad ES" value={p.unit.es} onChange={(e: any) => setP({ ...p, unit: { ...p.unit, es: e.target.value } })} />
@@ -233,13 +233,13 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
       <div>
         <div className="text-sm font-semibold mb-1">Tags</div>
         <div className="flex flex-wrap gap-1">{TAGS.map(tag => (
-          <button key={tag} onClick={() => toggleTag(tag)} className={`px-2 py-1 rounded-full text-xs ${p.tags.includes(tag) ? 'bg-brand-leaf text-white' : 'bg-card'}`}>{tag}</button>
+          <button key={tag} onClick={() => toggleTag(tag)} className={`px-2 py-1 rounded-full text-xs ${p.tags.includes(tag) ? 'bg-brand-leaf text-white' : 'bg-slate-100'}`}>{tag}</button>
         ))}</div>
       </div>
       <div>
-        <div className="text-sm font-semibold mb-1">Alérgenos</div>
+        <div className="text-sm font-semibold mb-1">AlÃ©rgenos</div>
         <div className="flex flex-wrap gap-1">{ALLERGENS.map(a => (
-          <button key={a} onClick={() => toggleAllergen(a)} className={`px-2 py-1 rounded-full text-xs ${p.allergens.includes(a) ? 'bg-brand-red text-white' : 'bg-card'}`}>{a}</button>
+          <button key={a} onClick={() => toggleAllergen(a)} className={`px-2 py-1 rounded-full text-xs ${p.allergens.includes(a) ? 'bg-brand-red text-white' : 'bg-slate-100'}`}>{a}</button>
         ))}</div>
       </div>
       <div>
@@ -258,7 +258,7 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
                   <option value="remove">Quitar</option><option value="extra">Extra</option>
                 </Select>
                 <Input type="number" placeholder="Delta precio" value={m.priceDelta} onChange={(e: any) => updateMod(m.id, { priceDelta: Number(e.target.value) })} />
-                <Button variant="danger" onClick={() => removeMod(m.id)}>✕</Button>
+                <Button variant="danger" onClick={() => removeMod(m.id)}>âœ•</Button>
               </div>
             </div>
           ))}
@@ -267,7 +267,7 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.available} onChange={e => setP({ ...p, available: e.target.checked })} /> Disponible</label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={!!p.featured} disabled={!p.featured && featuredCount >= 6} onChange={e => setP({ ...p, featured: e.target.checked })} />
-        Destacado (favorito de la casa) {!p.featured && featuredCount >= 6 ? '(máximo 6)' : ''}
+        Destacado (favorito de la casa) {!p.featured && featuredCount >= 6 ? '(mÃ¡ximo 6)' : ''}
       </label>
       <Input type="number" placeholder="Orden" value={p.sort} onChange={(e: any) => setP({ ...p, sort: Number(e.target.value) })} />
       <div className="flex gap-2 justify-end">
