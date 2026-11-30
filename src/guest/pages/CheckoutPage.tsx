@@ -19,6 +19,9 @@ export function CheckoutPage() {
   const [desiredTime, setDesiredTime] = useState('');
   const [payment, setPayment] = useState<'efectivo' | 'tarjeta' | 'cargo_habitacion' | 'mercadopago'>('efectivo');
   const [tipPct, setTipPct] = useState(0);
+  const [roomSel, setRoomSel] = useState(cart.roomNumber || '');
+  const rooms = repo.getRooms().filter(r => r.active).sort((a, b) => Number(a.number) - Number(b.number));
+  const roomOptions = rooms.length ? rooms.map(r => r.number) : ['1', '2', '3'];
 
   const detailed = cart.items.map(i => {
     const p = products.find(x => x.id === i.productId)!;
@@ -38,14 +41,18 @@ export function CheckoutPage() {
   const total = subtotal + serviceFee + tip;
 
   const submit = () => {
-    const roomId = cart.roomId || 'demo';
-    const roomNumber = cart.roomNumber || 'Demo';
+    const selectedRoom = rooms.find(r => r.number === roomSel);
+    const roomId = selectedRoom?.id || cart.roomId || 'demo';
+    const roomNumber = roomSel || cart.roomNumber || 'Demo';
+    const stayId = selectedRoom ? (repo.getStays().find(s => s.roomId === selectedRoom.id && s.status === 'active')?.id ?? undefined) : (cart.stayId ?? undefined);
+    const gName = selectedRoom ? (repo.getGuests().find(g => g.id === repo.getStays().find(s => s.roomId === selectedRoom.id && s.status === 'active')?.guestId)?.fullName || guestName) : guestName;
+    if (roomSel) cart.setRoom(roomId, roomNumber, stayId, gName);
     const order = {
       id: 'ord_' + Date.now(),
       roomId,
       roomNumber,
-      stayId: cart.stayId || undefined,
-      guestName: guestName || undefined,
+      stayId: stayId || cart.stayId || undefined,
+      guestName: (gName || guestName) || undefined,
       items: detailed.map(d => ({
         productId: d.p.id,
         name: d.p.name[lang],
@@ -75,9 +82,16 @@ export function CheckoutPage() {
   return (
     <div className="p-4 space-y-3">
       <button onClick={() => navigate('/cart')} className="text-brand-deep text-sm">← Volver al carrito</button>
-      {!cart.roomId && <div className="bg-brand-sun/30 text-brand-deep text-sm rounded-xl p-3">Modo demo: escaneá el QR de tu habitación para asociar el pedido.</div>}
       <h2 className="font-serif text-xl text-brand-deep">{t('checkout', lang)}</h2>
       <Card className="p-4 space-y-3">
+        <div>
+          <label className="text-sm font-semibold text-brand-deep">{t('room', lang)}</label>
+          {cart.roomNumber && <span className="ml-2 text-xs text-muted">(Detectada por QR)</span>}
+          <Select value={roomSel} onChange={(e: any) => setRoomSel(e.target.value)}>
+            <option value="">— Seleccioná tu habitación —</option>
+            {roomOptions.map(n => <option key={n} value={n}>{t('room', lang)} {n}</option>)}
+          </Select>
+        </div>
         <div>
           <label className="text-sm font-semibold text-brand-deep">{lang === 'en' ? 'Guest name' : lang === 'pt' ? 'Nome' : 'Nombre'}</label>
           <Input value={guestName} onChange={(e: any) => setGuestName(e.target.value)} />
@@ -116,7 +130,8 @@ export function CheckoutPage() {
         {tip > 0 && <div className="flex justify-between text-sm"><span>{t('tip', lang)} ({tipPct}%)</span><span>${tip.toLocaleString('es-AR')}</span></div>}
         <div className="flex justify-between font-bold text-lg text-brand-deep border-t pt-2"><span>{t('total', lang)}</span><span>${total.toLocaleString('es-AR')}</span></div>
       </Card>
-      <Button className="w-full" onClick={submit}>{t('sendWhatsapp', lang)}</Button>
+      <Button className="w-full" onClick={submit} disabled={!roomSel}>{t('sendWhatsapp', lang)}</Button>
+      {!roomSel && <p className="text-xs text-muted text-center">Seleccioná tu habitación para enviar el pedido.</p>}
     </div>
   );
 }

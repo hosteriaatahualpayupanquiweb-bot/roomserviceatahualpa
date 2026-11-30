@@ -1,10 +1,15 @@
 import { repo } from './repository';
+import { isSupabaseEnabled } from '../../lib/supabase';
 import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings } from '../mock/seed';
 
-/** Bump when the seeded catalogue changes so existing installs get the new menu. */
 const DATA_VERSION = 2;
 
-export function initData() {
+export async function initData() {
+  if (isSupabaseEnabled && typeof (repo as any).init === 'function') {
+    await (repo as any).init();
+    return;
+  }
+
   const current = Number(localStorage.getItem('haya_version') || 0);
   const outdated = current < DATA_VERSION;
 

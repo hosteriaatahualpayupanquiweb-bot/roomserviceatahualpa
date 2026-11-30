@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { initData } from './data/storage/init';
 import { GuestLayout } from './guest/GuestLayout';
@@ -20,7 +20,11 @@ import { AdminReports } from './admin/pages/AdminReports';
 import { AdminSettings } from './admin/pages/AdminSettings';
 
 export default function App() {
-  useEffect(() => { initData(); }, []);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { (async () => { await initData(); setReady(true); })(); }, []);
+  if (!ready) {
+    return <div className="min-h-screen grid place-items-center text-brand-deep">Cargando…</div>;
+  }
   return (
     <BrowserRouter>
       <Routes>

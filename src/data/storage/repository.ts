@@ -70,4 +70,9 @@ export class LocalStorageRepository implements Repository {
   }
 }
 
-export const repo: Repository = new LocalStorageRepository();
+import { isSupabaseEnabled } from '../../lib/supabase';
+import { SupabaseRepository } from './supabaseRepository';
+
+export const repo: Repository = isSupabaseEnabled
+  ? new SupabaseRepository()
+  : new LocalStorageRepository();

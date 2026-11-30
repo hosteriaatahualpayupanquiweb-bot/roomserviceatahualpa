@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Wifi, Phone, Coffee, Plus, Info, ShoppingBag } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Phone, Coffee, Plus, Info, ShoppingBag } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
@@ -54,10 +54,6 @@ export function HomePage() {
   const firstName = cart.guestName?.split(' ')[0];
   const dateLabel = now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const copyWifi = async () => {
-    try { await navigator.clipboard.writeText(settings.wifiPassword || ''); } catch { /* ignore */ }
-    haptic(); toast.show(`Wi-Fi · ${t('copied', lang)}`);
-  };
   const quickAdd = (id: string) => { cart.add(id); haptic(); toast.show(t('added', lang)); };
 
   return (
@@ -118,11 +114,6 @@ export function HomePage() {
           <Info size={18} className="mt-0.5 shrink-0" /> <span>{t('invalidQR', lang)}. {t('bookAtReception', lang)}.</span>
         </div>
       )}
-      {status === 'noroom' && (
-        <div className="mx-5 mt-5 flex gap-3 rounded-2xl bg-paper p-4 text-[13px] text-ink-soft ring-1 ring-line">
-          <Info size={17} className="mt-0.5 shrink-0 text-brand-terracotta" /> <span>{t('demoMode', lang)}</span>
-        </div>
-      )}
 
       {/* ───── Today ───── */}
       <section className="px-5 pt-10">
@@ -140,12 +131,7 @@ export function HomePage() {
       </section>
 
       {/* ───── Essentials ───── */}
-      <section className="reveal grid grid-cols-3 gap-2.5 px-5 pt-8">
-        <button onClick={copyWifi} className="group flex flex-col items-start rounded-2xl bg-surface p-3.5 text-left ring-1 ring-line transition active:scale-[.97] hover:ring-ink/20">
-          <Wifi size={18} strokeWidth={1.6} className="text-brand-terracotta" />
-          <span className="mt-6 text-[11px] uppercase tracking-wider text-muted">Wi-Fi</span>
-          <span className="mt-0.5 text-[13px] font-semibold leading-tight">{t('copy', lang)} {lang === 'en' ? 'password' : lang === 'pt' ? 'senha' : 'clave'}</span>
-        </button>
+      <section className="reveal grid grid-cols-2 gap-2.5 px-5 pt-8">
         <a href={`tel:${settings.restaurantExt || '201'}`} className="flex flex-col items-start rounded-2xl bg-surface p-3.5 ring-1 ring-line transition active:scale-[.97] hover:ring-ink/20">
           <Phone size={18} strokeWidth={1.6} className="text-brand-terracotta" />
           <span className="mt-6 text-[11px] uppercase tracking-wider text-muted">{t('callRestaurant', lang)}</span>
