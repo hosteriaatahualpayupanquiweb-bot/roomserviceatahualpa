@@ -185,6 +185,29 @@ function fromEvent(e: HotelEvent) {
   };
 }
 
+function toOrder(o: any): Order {
+  return {
+    id: o.id,
+    roomId: o.room_id,
+    roomNumber: o.room_number,
+    stayId: o.stay_id ?? undefined,
+    guestName: o.guest_name ?? undefined,
+    items: o.items ?? [],
+    subtotal: Number(o.subtotal),
+    serviceFee: Number(o.service_fee),
+    tip: Number(o.tip),
+    total: Number(o.total),
+    paymentMethod: o.payment_method,
+    notes: o.notes ?? undefined,
+    desiredTime: o.desired_time ?? undefined,
+    status: o.status,
+    createdAt: o.created_at,
+    acceptedAt: o.accepted_at ?? undefined,
+    deliveredAt: o.delivered_at ?? undefined,
+    cancelReason: o.cancel_reason ?? undefined,
+  };
+}
+
 export class SupabaseRepository implements Repository {
   private rooms: Room[] = [];
   private guests: Guest[] = [];
@@ -194,110 +217,196 @@ export class SupabaseRepository implements Repository {
   private orders: Order[] = [];
   private events: HotelEvent[] = [];
   private settings: Settings = {} as Settings;
+  private channel: any = null;
 
   async init() {
-    const sb = S();
-    const [rR, rG, rS, rC, rP, rE, rSet, rO] = await Promise.all([
-      sb.from('rs_rooms').select('*'),
-      sb.from('rs_guests').select('*'),
-      sb.from('rs_stays').select('*'),
-      sb.from('rs_categories').select('*'),
-      sb.from('rs_products').select('*'),
-      sb.from('rs_events').select('*'),
-      sb.from('rs_settings').select('*').eq('id', 1).maybeSingle(),
-      sb.from('rs_orders').select('*').order('created_at', { ascending: false }),
-    ]);
-    this.rooms = (rR.data ?? []).map(toRoom);
-    this.guests = (rG.data ?? []).map(toGuest);
-    this.stays = (rS.data ?? []).map(toStay);
-    this.categories = (rC.data ?? []).map(toCategory);
-    this.products = (rP.data ?? []).map(toProduct);
-    this.events = (rE.data ?? []).map(toEvent);
-    this.settings = (rSet.data?.data as Settings) ?? ({} as Settings);
-    this.orders = (rO.data ?? []).map((o: any) => ({
-      id: o.id,
-      roomId: o.room_id,
-      roomNumber: o.room_number,
-      stayId: o.stay_id ?? undefined,
-      guestName: o.guest_name ?? undefined,
-      items: o.items ?? [],
-      subtotal: Number(o.subtotal),
-      serviceFee: Number(o.service_fee),
-      tip: Number(o.tip),
-      total: Number(o.total),
-      paymentMethod: o.payment_method,
-      notes: o.notes ?? undefined,
-      desiredTime: o.desired_time ?? undefined,
-      status: o.status,
-      createdAt: o.created_at,
-      acceptedAt: o.accepted_at ?? undefined,
-      deliveredAt: o.delivered_at ?? undefined,
-      cancelReason: o.cancel_reason ?? undefined,
-    }));
+    try {
+      const sb = S();
+      const [rR, rG, rS, rC, rP, rE, rSet, rO] = await Promise.all([
+        sb.from('rs_rooms').select('*'),
+        sb.from('rs_guests').select('*'),
+        sb.from('rs_stays').select('*'),
+        sb.from('rs_categories').select('*'),
+        sb.from('rs_products').select('*'),
+        sb.from('rs_events').select('*'),
+        sb.from('rs_settings').select('*').eq('id', 1).maybeSingle(),
+        sb.from('rs_orders').select('*').order('created_at', { ascending: false }),
+      ]);
 
-    // seed if empty
-    if (this.rooms.length === 0) { this.rooms = seedRooms; await this.saveRooms(this.rooms); }
-    if (this.categories.length === 0) { this.categories = seedCategories; await this.saveCategories(this.categories); }
-    if (this.products.length === 0) { this.products = seedProducts; await this.saveProducts(this.products); }
-    if (this.events.length === 0) { this.events = seedEvents; await this.saveEvents(this.events); }
-    if (!this.settings || !this.settings.whatsappNumber) { this.settings = seedSettings; await this.saveSettings(this.settings); }
+      if (!rR.error && rR.data) this.rooms = rR.data.map(toRoom);
+      if (!rG.error && rG.data) this.guests = rG.data.map(toGuest);
+      if (!rS.error && rS.data) this.stays = rS.data.map(toStay);
+      if (!rC.error && rC.data) this.categories = rC.data.map(toCategory);
+      if (!rP.error && rP.data) this.products = rP.data.map(toProduct);
+      if (!rE.error && rE.data) this.events = rE.data.map(toEvent);
+      if (!rSet.error && rSet.data?.data) this.settings = rSet.data.data as Settings;
+      if (!rO.error && rO.data) this.orders = rO.data.map(toOrder);
+
+      // seed if empty and no remote query error occurred
+      if (this.rooms.length === 0 && !rR.error) { this.rooms = seedRooms; await this.saveRooms(this.rooms); }
+      if (this.categories.length === 0 && !rC.error) { this.categories = seedCategories; await this.saveCategories(this.categories); }
+      if (this.products.length === 0 && !rP.error) { this.products = seedProducts; await this.saveProducts(this.products); }
+      if (this.events.length === 0 && !rE.error) { this.events = seedEvents; await this.saveEvents(this.events); }
+      if ((!this.settings || !this.settings.whatsappNumber) && !rSet.error) { this.settings = seedSettings; await this.saveSettings(this.settings); }
+
+      // Realtime subscription for multi-device live sync
+      this.subscribeRealtime();
+    } catch (err) {
+      console.error('Error initializing Supabase repository:', err);
+      if (this.rooms.length === 0) this.rooms = seedRooms;
+      if (this.categories.length === 0) this.categories = seedCategories;
+      if (this.products.length === 0) this.products = seedProducts;
+      if (this.events.length === 0) this.events = seedEvents;
+      if (!this.settings || !this.settings.whatsappNumber) this.settings = seedSettings;
+    }
+  }
+
+  private subscribeRealtime() {
+    if (this.channel) return;
+    try {
+      const sb = S();
+      this.channel = sb
+        .channel('rs_realtime_changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_orders' }, async () => {
+          const { data } = await sb.from('rs_orders').select('*').order('created_at', { ascending: false });
+          if (data) this.orders = data.map(toOrder);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_rooms' }, async () => {
+          const { data } = await sb.from('rs_rooms').select('*');
+          if (data) this.rooms = data.map(toRoom);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_categories' }, async () => {
+          const { data } = await sb.from('rs_categories').select('*');
+          if (data) this.categories = data.map(toCategory);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_products' }, async () => {
+          const { data } = await sb.from('rs_products').select('*');
+          if (data) this.products = data.map(toProduct);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_events' }, async () => {
+          const { data } = await sb.from('rs_events').select('*');
+          if (data) this.events = data.map(toEvent);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rs_settings' }, async () => {
+          const { data } = await sb.from('rs_settings').select('*').eq('id', 1).maybeSingle();
+          if (data?.data) this.settings = data.data as Settings;
+        })
+        .subscribe();
+    } catch (e) {
+      console.warn('Could not subscribe to Supabase realtime:', e);
+    }
   }
 
   getRooms() { return this.rooms; }
   saveRooms(v: Room[]) {
+    const prevIds = new Set(this.rooms.map(r => r.id));
+    const nextIds = new Set(v.map(r => r.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.rooms = v;
-    // upsert all
-    S().from('rs_rooms').upsert(v.map(fromRoom)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_rooms').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_rooms').upsert(v.map(fromRoom)).then(() => {});
+    }
   }
   getGuests() { return this.guests; }
   saveGuests(v: Guest[]) {
+    const prevIds = new Set(this.guests.map(g => g.id));
+    const nextIds = new Set(v.map(g => g.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.guests = v;
-    S().from('rs_guests').upsert(v.map(fromGuest)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_guests').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_guests').upsert(v.map(fromGuest)).then(() => {});
+    }
   }
   getStays() { return this.stays; }
   saveStays(v: Stay[]) {
+    const prevIds = new Set(this.stays.map(s => s.id));
+    const nextIds = new Set(v.map(s => s.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.stays = v;
-    S().from('rs_stays').upsert(v.map(fromStay)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_stays').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_stays').upsert(v.map(fromStay)).then(() => {});
+    }
   }
   getCategories() { return this.categories; }
   saveCategories(v: Category[]) {
+    const prevIds = new Set(this.categories.map(c => c.id));
+    const nextIds = new Set(v.map(c => c.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.categories = v;
-    S().from('rs_categories').upsert(v.map(fromCategory)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_categories').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_categories').upsert(v.map(fromCategory)).then(() => {});
+    }
   }
   getProducts() { return this.products; }
   saveProducts(v: Product[]) {
+    const prevIds = new Set(this.products.map(p => p.id));
+    const nextIds = new Set(v.map(p => p.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.products = v;
-    S().from('rs_products').upsert(v.map(fromProduct)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_products').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_products').upsert(v.map(fromProduct)).then(() => {});
+    }
   }
   getOrders() { return this.orders; }
   saveOrders(v: Order[]) {
+    const prevIds = new Set(this.orders.map(o => o.id));
+    const nextIds = new Set(v.map(o => o.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.orders = v;
-    const rows = v.map(o => ({
-      id: o.id,
-      room_id: o.roomId,
-      room_number: o.roomNumber,
-      stay_id: o.stayId ?? null,
-      guest_name: o.guestName ?? null,
-      items: o.items,
-      subtotal: o.subtotal,
-      service_fee: o.serviceFee,
-      tip: o.tip,
-      total: o.total,
-      payment_method: o.paymentMethod,
-      notes: o.notes ?? null,
-      desired_time: o.desiredTime ?? null,
-      status: o.status,
-      created_at: o.createdAt,
-      accepted_at: o.acceptedAt ?? null,
-      delivered_at: o.deliveredAt ?? null,
-      cancel_reason: o.cancelReason ?? null,
-    }));
-    S().from('rs_orders').upsert(rows).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_orders').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      const rows = v.map(o => ({
+        id: o.id,
+        room_id: o.roomId,
+        room_number: o.roomNumber,
+        stay_id: o.stayId ?? null,
+        guest_name: o.guestName ?? null,
+        items: o.items,
+        subtotal: o.subtotal,
+        service_fee: o.serviceFee,
+        tip: o.tip,
+        total: o.total,
+        payment_method: o.paymentMethod,
+        notes: o.notes ?? null,
+        desired_time: o.desiredTime ?? null,
+        status: o.status,
+        created_at: o.createdAt,
+        accepted_at: o.acceptedAt ?? null,
+        delivered_at: o.deliveredAt ?? null,
+        cancel_reason: o.cancelReason ?? null,
+      }));
+      S().from('rs_orders').upsert(rows).then(() => {});
+    }
   }
   getEvents() { return this.events; }
   saveEvents(v: HotelEvent[]) {
+    const prevIds = new Set(this.events.map(e => e.id));
+    const nextIds = new Set(v.map(e => e.id));
+    const toDelete = [...prevIds].filter(id => !nextIds.has(id));
     this.events = v;
-    S().from('rs_events').upsert(v.map(fromEvent)).then(() => {});
+    if (toDelete.length > 0) {
+      S().from('rs_events').delete().in('id', toDelete).then(() => {});
+    }
+    if (v.length > 0) {
+      S().from('rs_events').upsert(v.map(fromEvent)).then(() => {});
+    }
   }
   getSettings() { return this.settings; }
   saveSettings(v: Settings) {
@@ -307,7 +416,10 @@ export class SupabaseRepository implements Repository {
   reset() {
     this.rooms = []; this.guests = []; this.stays = []; this.categories = [];
     this.products = []; this.orders = []; this.events = []; this.settings = {} as Settings;
-    // not deleting remote rows here
+    if (this.channel) {
+      try { this.channel.unsubscribe(); } catch {}
+      this.channel = null;
+    }
   }
   exportAll() {
     return JSON.stringify({

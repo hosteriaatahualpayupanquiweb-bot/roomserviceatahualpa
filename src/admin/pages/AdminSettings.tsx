@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
+import { isSupabaseEnabled } from '../../lib/supabase';
 import { Button, Card, Input, Textarea } from '../../shared/ui';
 
 export function AdminSettings() {
@@ -25,6 +26,17 @@ export function AdminSettings() {
     <div className="space-y-4">
       <h1 className="font-serif text-2xl text-brand-deep">Configuración</h1>
       <Card className="p-4 space-y-3">
+        <div className="flex items-center justify-between p-3 rounded-xl bg-brand-sand/50 border border-brand-sand">
+          <div>
+            <div className="text-sm font-semibold text-brand-deep">Estado de Base de Datos</div>
+            <div className="text-xs text-muted">
+              {isSupabaseEnabled ? 'Conectado a Supabase en la nube' : 'Modo local (LocalStorage)'}
+            </div>
+          </div>
+          <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${isSupabaseEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+            {isSupabaseEnabled ? '● Supabase Conectado' : '○ Local'}
+          </span>
+        </div>
         <h3 className="font-semibold text-brand-deep">General</h3>
         <Input placeholder="WhatsApp restaurante (con código país)" value={s.whatsappNumber} onChange={(e: any) => setS({ ...s, whatsappNumber: e.target.value })} />
         <div className="flex gap-2">
