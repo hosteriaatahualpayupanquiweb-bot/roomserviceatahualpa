@@ -21,7 +21,7 @@ import { AdminSettings } from './admin/pages/AdminSettings';
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  useEffect(() => { (async () => { await initData(); setReady(true); })(); }, []);
+  useEffect(() => { (async () => { try { await initData(); } catch (e) { console.error('initData failed', e); } finally { setReady(true); } })(); }, []);
   if (!ready) {
     return <div className="min-h-screen grid place-items-center text-brand-deep">Cargando…</div>;
   }

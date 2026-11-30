@@ -46,17 +46,18 @@ function toGuest(g: any): Guest {
     createdAt: g.created_at,
   };
 }
-function fromGuest(g: Guest) {
-  return {
+function fromGuest(g: Guest, includeDni = true) {
+  const row: any = {
     id: g.id,
     full_name: g.fullName,
-    dni: g.dni ?? null,
     whatsapp: g.whatsapp,
     email: g.email ?? null,
     language: g.language,
     notes: g.notes ?? null,
     created_at: g.createdAt,
   };
+  if (includeDni) row.dni = g.dni ?? null;
+  return row;
 }
 
 function toStay(s: any): Stay {
@@ -188,6 +189,7 @@ function fromEvent(e: HotelEvent) {
 }
 
 export class SupabaseRepository implements Repository {
+  private supportsDni = true;
   private rooms: Room[] = [];
   private guests: Guest[] = [];
   private stays: Stay[] = [];
@@ -203,6 +205,8 @@ export class SupabaseRepository implements Repository {
 
   async refresh() {
     const sb = S();
+    const probe = await sb.from('rs_guests').select('dni').limit(1);
+    this.supportsDni = !probe.error;
     const [rR, rG, rS, rC, rP, rE, rSet, rO] = await Promise.all([
       sb.from('rs_rooms').select('*'),
       sb.from('rs_guests').select('*'),
@@ -250,23 +254,27 @@ export class SupabaseRepository implements Repository {
       cancelReason: o.cancel_reason ?? undefined,
     }));
 
-    // ensure 25 rooms exist (add missing ones without overwriting existing)
-    if (this.rooms.length < seedRooms.length) {
-      const existing = new Set(this.rooms.map(r => r.id));
-      const missing = seedRooms.filter(r => !existing.has(r.id));
-      if (missing.length) {
-        const { error } = await S().from('rs_rooms').upsert(missing.map(fromRoom));
-        if (!error) this.rooms = [...this.rooms, ...missing];
+    try {
+      // ensure 25 rooms exist (add missing ones without overwriting existing)
+      if (this.rooms.length < seedRooms.length) {
+        const existing = new Set(this.rooms.map(r => r.id));
+        const missing = seedRooms.filter(r => !existing.has(r.id));
+        if (missing.length) {
+          const { error } = await S().from('rs_rooms').upsert(missing.map(fromRoom));
+          if (!error) this.rooms = [...this.rooms, ...missing];
+        }
       }
+      // seed if empty
+      if (this.rooms.length === 0) { this.rooms = seedRooms; await this.saveRooms(this.rooms); }
+      if (this.guests.length === 0) { this.guests = seedGuests; await this.saveGuests(this.guests); }
+      if (this.stays.length === 0) { this.stays = seedStays; await this.saveStays(this.stays); }
+      if (this.categories.length === 0) { this.categories = seedCategories; await this.saveCategories(this.categories); }
+      if (this.products.length === 0) { this.products = seedProducts; await this.saveProducts(this.products); }
+      if (this.events.length === 0) { this.events = seedEvents; await this.saveEvents(this.events); }
+      if (!this.settings || !this.settings.whatsappNumber) { this.settings = seedSettings; await this.saveSettings(this.settings); }
+    } catch (e) {
+      console.error('Supabase seed failed', e);
     }
-    // seed if empty
-    if (this.rooms.length === 0) { this.rooms = seedRooms; await this.saveRooms(this.rooms); }
-    if (this.guests.length === 0) { this.guests = seedGuests; await this.saveGuests(this.guests); }
-    if (this.stays.length === 0) { this.stays = seedStays; await this.saveStays(this.stays); }
-    if (this.categories.length === 0) { this.categories = seedCategories; await this.saveCategories(this.categories); }
-    if (this.products.length === 0) { this.products = seedProducts; await this.saveProducts(this.products); }
-    if (this.events.length === 0) { this.events = seedEvents; await this.saveEvents(this.events); }
-    if (!this.settings || !this.settings.whatsappNumber) { this.settings = seedSettings; await this.saveSettings(this.settings); }
   }
 
   getRooms() { return this.rooms; }
@@ -283,7 +291,7 @@ export class SupabaseRepository implements Repository {
   getGuests() { return this.guests; }
   async saveGuests(v: Guest[]) {
     this.guests = v;
-    const { error } = await S().from('rs_guests').upsert(v.map(fromGuest));
+    const { error } = await S().from('rs_guests').upsert(v.map(g => fromGuest(g, this.supportsDni)));
     if (error) { console.error('saveGuests', error); throw error; }
   }
   async deleteGuest(id: string) {
