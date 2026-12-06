@@ -6,8 +6,8 @@ import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings } fro
 /** Bump when the seeded catalogue changes so existing local installs get the new menu. */
 const DATA_VERSION = 3;
 
-/** Categorías del catálogo viejo (5 secciones). Se migran a las 2 oficiales. */
-const LEGACY_CATEGORY_IDS = ['cat_picar', 'cat_sand', 'cat_hamb', 'cat_pizz'];
+/** Categorías del catálogo viejo (estructuras previas a la taxonomía oficial). */
+const LEGACY_CATEGORY_IDS = ['cat_picar', 'cat_sand', 'cat_hamb', 'cat_pizz', 'cat_roomservice'];
 
 let started: Promise<void> | null = null;
 
