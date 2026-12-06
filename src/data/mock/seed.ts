@@ -4,11 +4,11 @@ type L = Record<Lang, string>;
 const l = (es: string, en: string, pt: string): L => ({ es, en, pt });
 
 export const seedCategories: Category[] = [
-  { id: 'cat_entradas', name: l('Para picar', 'To share', 'Para petiscar'), description: l('Empanadas, picadas y clásicos para compartir', 'Empanadas, snack boards and northern classics', 'Empanadas, tábuas e clássicos do norte'), image: '/img/menu/empanadas.jpg', sort: 1, availableFrom: '07:00', availableTo: '01:00', active: true },
-  { id: 'cat_sandwiches', name: l('Sándwiches', 'Sandwiches', 'Sanduíches'), description: l('En pan casero, recién armados', 'On house-made bread, made to order', 'No pão caseiro, feitos na hora'), image: '/img/menu/sandwich-lomo.jpg', sort: 2, availableFrom: '07:00', availableTo: '01:00', active: true },
-  { id: 'cat_hamburguesas', name: l('Hamburguesas', 'Burgers', 'Hambúrgueres'), description: l('Medallones propios, con papas', 'Our own patties, served with fries', 'Carne própria, com batatas'), image: '/img/menu/hamburguesa-gourmet.jpg', sort: 3, availableFrom: '11:00', availableTo: '01:00', active: true },
-  { id: 'cat_pizzetas', name: l('Pizzetas', 'Pizzettas', 'Pizzetas'), description: l('Masa de molde, 4 porciones', 'Pan-style dough, 4 slices', 'Massa de forma, 4 fatias'), image: '/img/menu/pizzeta-especial.jpg', sort: 4, availableFrom: '11:00', availableTo: '01:00', active: true },
-  { id: 'cat_beb', name: l('Bebidas', 'Drinks', 'Bebidas'), description: l('Bien frías, directo a tu habitación', 'Ice-cold, straight to your room', 'Bem geladas, direto ao quarto'), image: '/img/menu/cerveza.jpg', sort: 5, availableFrom: '07:00', availableTo: '01:00', active: true },
+  { id: 'cat_entradas', name: l('Para picar', 'To share', 'Para petiscar'), description: l('Empanadas, picadas y clásicos para compartir', 'Empanadas, snack boards and northern classics', 'Empanadas, tábuas e clássicos do norte'), urlImagen: '/img/menu/empanadas.jpg', sort: 1, availableFrom: '07:00', availableTo: '01:00', active: true },
+  { id: 'cat_sandwiches', name: l('Sándwiches', 'Sandwiches', 'Sanduíches'), description: l('En pan casero, recién armados', 'On house-made bread, made to order', 'No pão caseiro, feitos na hora'), urlImagen: '/img/menu/sandwich-lomo.jpg', sort: 2, availableFrom: '07:00', availableTo: '01:00', active: true },
+  { id: 'cat_hamburguesas', name: l('Hamburguesas', 'Burgers', 'Hambúrgueres'), description: l('Medallones propios, con papas', 'Our own patties, served with fries', 'Carne própria, com batatas'), urlImagen: '/img/menu/hamburguesa-gourmet.jpg', sort: 3, availableFrom: '11:00', availableTo: '01:00', active: true },
+  { id: 'cat_pizzetas', name: l('Pizzetas', 'Pizzettas', 'Pizzetas'), description: l('Masa de molde, 4 porciones', 'Pan-style dough, 4 slices', 'Massa de forma, 4 fatias'), urlImagen: '/img/menu/pizzeta-especial.jpg', sort: 4, availableFrom: '11:00', availableTo: '01:00', active: true },
+  { id: 'cat_beb', name: l('Bebidas', 'Drinks', 'Bebidas'), description: l('Bien frías, directo a tu habitación', 'Ice-cold, straight to your room', 'Bem geladas, direto ao quarto'), urlImagen: '/img/menu/cerveza.jpg', sort: 5, availableFrom: '07:00', availableTo: '01:00', active: true },
 ];
 
 const U = {
@@ -87,10 +87,10 @@ export const seedProducts: Product[] = [
 function p(
   id: string, categoryId: string, name: L, description: L, price: number, unit: L,
   tags: Tag[], allergens: Allergen[], modifiers: Modifier[], sort: number,
-  photo?: string, featured = false, prepMinutes = 20,
+  urlImagen?: string, featured = false, prepMinutes = 20,
 ): Product {
   const now = new Date().toISOString();
-  return { id, categoryId, name, description, price, unit, photo, tags, allergens, modifiers, available: true, featured, prepMinutes, sort, createdAt: now, updatedAt: now };
+  return { id, categoryId, name, description, price, unit, urlImagen, tags, allergens, modifiers, available: true, featured, prepMinutes, sort, createdAt: now, updatedAt: now };
 }
 
 function mSinPanceta(): Modifier {
@@ -118,35 +118,35 @@ function bebMod(): Modifier[] {
 }
 
 export const seedEvents: HotelEvent[] = [
-  { id: 'ev_desayuno', kind: 'gastronomia', image: '/img/events/desayuno.jpg', start: '07:00', end: '10:30', active: true, sort: 1,
+  { id: 'ev_desayuno', kind: 'gastronomia', urlImagen: '/img/events/desayuno.jpg', start: '07:00', end: '10:30', active: true, sort: 1,
     title: l('Desayuno de campo', 'Country breakfast', 'Café da manhã'),
     description: l('Panificados caseros, dulce de cayote, quesos de Tafí y café de especialidad.', 'Home-baked bread, cayote jam, Tafí cheeses and specialty coffee.', 'Pães caseiros, doce de cayote, queijos de Tafí e café especial.'),
     location: l('Restaurante', 'Restaurant', 'Restaurante') },
-  { id: 'ev_trekking', kind: 'aventura', image: '/img/events/trekking.jpg', start: '09:30', end: '12:30', active: true, sort: 2, weekdays: [0, 2, 3, 4, 6],
+  { id: 'ev_trekking', kind: 'aventura', urlImagen: '/img/events/trekking.jpg', start: '09:30', end: '12:30', active: true, sort: 2, weekdays: [0, 2, 3, 4, 6],
     title: l('Caminata a la Quebrada de Lules', 'Guided hike to Lules Gorge', 'Caminhada guiada'),
     description: l('Salida guiada por las yungas. Traé calzado cómodo y agua.', 'Guided walk through the cloud forest. Bring comfy shoes and water.', 'Passeio guiado pela floresta. Traga calçado confortável.'),
     location: l('Salida desde recepción', 'Meet at reception', 'Saída da recepção') },
-  { id: 'ev_spa', kind: 'bienestar', image: '/img/events/spa.jpg', start: '15:00', end: '20:00', active: true, sort: 3,
+  { id: 'ev_spa', kind: 'bienestar', urlImagen: '/img/events/spa.jpg', start: '15:00', end: '20:00', active: true, sort: 3,
     title: l('Masajes descontracturantes', 'Relaxing massages', 'Massagens relaxantes'),
     description: l('Turnos de 50 minutos. Reservá con anticipación en recepción.', '50-minute sessions. Book ahead at reception.', 'Sessões de 50 minutos. Reserve na recepção.'),
     location: l('Sala de bienestar', 'Wellness room', 'Sala de bem-estar'), price: 25000 },
-  { id: 'ev_vinos', kind: 'gastronomia', image: '/img/events/vinos.jpg', start: '19:30', end: '21:00', active: true, sort: 4, weekdays: [3, 5], featured: true,
+  { id: 'ev_vinos', kind: 'gastronomia', urlImagen: '/img/events/vinos.jpg', start: '19:30', end: '21:00', active: true, sort: 4, weekdays: [3, 5], featured: true,
     title: l('Cata de vinos de altura', 'High-altitude wine tasting', 'Degustação de vinhos'),
     description: l('Torrontés y malbec de los Valles Calchaquíes, maridados con quesos regionales.', 'Torrontés and malbec from the Calchaquí Valleys, paired with regional cheeses.', 'Torrontés e malbec dos Vales Calchaquíes com queijos regionais.'),
     location: l('Bar del lobby', 'Lobby bar', 'Bar do lobby'), price: 18000 },
-  { id: 'ev_fogon', kind: 'familia', image: '/img/events/fogon.jpg', start: '21:00', end: '23:00', active: true, sort: 5, weekdays: [0, 1, 2, 3, 4],
+  { id: 'ev_fogon', kind: 'familia', urlImagen: '/img/events/fogon.jpg', start: '21:00', end: '23:00', active: true, sort: 5, weekdays: [0, 1, 2, 3, 4],
     title: l('Fogón y cielo estrellado', 'Campfire & stargazing', 'Fogueira e estrelas'),
     description: l('Malvaviscos, mate cocido y una charla sobre las constelaciones del cielo tucumano.', 'Marshmallows, warm mate and a chat about the constellations above Tucumán.', 'Marshmallows, mate e as constelações do céu tucumano.'),
     location: l('Jardín', 'Garden', 'Jardim') },
-  { id: 'ev_pena', kind: 'musica', image: '/img/events/pena.jpg', start: '21:30', end: '00:30', active: true, sort: 6, weekdays: [3, 5, 6], featured: true,
+  { id: 'ev_pena', kind: 'musica', urlImagen: '/img/events/pena.jpg', start: '21:30', end: '00:30', active: true, sort: 6, weekdays: [3, 5, 6], featured: true,
     title: l('Peña folklórica', 'Folk music night', 'Noite de folclore'),
     description: l('Zambas y chacareras en vivo, en homenaje a Don Atahualpa. Empanadas y vino a la carta.', 'Live zambas and chacareras honouring Don Atahualpa. Empanadas and wine à la carte.', 'Zambas e chacareras ao vivo em homenagem a Don Atahualpa.'),
     location: l('Salón principal', 'Main hall', 'Salão principal') },
-  { id: 'ev_asado', kind: 'gastronomia', image: '/img/events/asado.jpg', start: '13:00', end: '16:00', active: true, sort: 7, weekdays: [0],
+  { id: 'ev_asado', kind: 'gastronomia', urlImagen: '/img/events/asado.jpg', start: '13:00', end: '16:00', active: true, sort: 7, weekdays: [0],
     title: l('Asado criollo del domingo', 'Sunday asado', 'Churrasco de domingo'),
     description: l('Parrilla a la leña, ensaladas de estación y postre casero.', 'Wood-fired grill, seasonal salads and homemade dessert.', 'Churrasco na lenha, saladas e sobremesa caseira.'),
     location: l('Quincho', 'Grill house', 'Quiosque'), price: 32000 },
-  { id: 'ev_estrellas', kind: 'aventura', image: '/img/events/estrellas.jpg', start: '22:30', end: '23:30', active: true, sort: 8, weekdays: [5, 6],
+  { id: 'ev_estrellas', kind: 'aventura', urlImagen: '/img/events/estrellas.jpg', start: '22:30', end: '23:30', active: true, sort: 8, weekdays: [5, 6],
     title: l('Observación astronómica', 'Telescope night', 'Observação astronômica'),
     description: l('Telescopio y guía especializado. Sujeto a condiciones climáticas.', 'Telescope with a specialist guide. Weather permitting.', 'Telescópio e guia especializado. Sujeito ao clima.'),
     location: l('Mirador', 'Lookout', 'Mirante') },

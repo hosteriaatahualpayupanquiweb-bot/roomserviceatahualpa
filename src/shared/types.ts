@@ -37,7 +37,7 @@ export type Category = {
   id: string;
   name: Record<Lang, string>;
   description?: Record<Lang, string>;
-  image?: string;
+  urlImagen?: string;
   sort: number;
   availableFrom?: string;
   availableTo?: string;
@@ -53,7 +53,7 @@ export type HotelEvent = {
   description: Record<Lang, string>;
   location: Record<Lang, string>;
   kind: EventKind;
-  image?: string;
+  urlImagen?: string;
   /** Specific date YYYY-MM-DD. If absent, uses `weekdays`. */
   date?: string;
   /** 0 = domingo … 6 = sábado. Empty / undefined + no date = todos los días. */
@@ -85,7 +85,7 @@ export type Product = {
   description: Record<Lang, string>;
   price: number;
   unit: Record<Lang, string>;
-  photo?: string;
+  urlImagen?: string;
   tags: Tag[];
   allergens: Allergen[];
   modifiers: Modifier[];

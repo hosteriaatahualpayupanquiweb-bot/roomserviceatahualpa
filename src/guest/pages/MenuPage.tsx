@@ -156,7 +156,7 @@ function ProductRow({ p }: { p: Product }) {
         </div>
       </div>
       <div className="relative shrink-0">
-        <Img src={p.photo} alt={p.name[lang]} className="h-[104px] w-[104px] rounded-2xl" imgClassName="group-hover:scale-105" />
+        <Img src={p.urlImagen} alt={p.name[lang]} className="h-[104px] w-[104px] rounded-2xl" imgClassName="group-hover:scale-105" />
         <button onClick={add} aria-label={t('addToCart', lang)}
           className={cn('absolute -bottom-2 -right-2 grid h-9 min-w-9 place-items-center rounded-full px-2 shadow-[0_6px_16px_-4px_rgba(28,21,18,.35)] ring-4 ring-surface transition active:scale-90',
             inCart ? 'bg-ink text-surface' : 'bg-surface text-ink')}>

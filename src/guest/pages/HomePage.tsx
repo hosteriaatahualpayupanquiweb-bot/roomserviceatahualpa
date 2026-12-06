@@ -154,7 +154,7 @@ export function HomePage() {
                 <button key={c.id} data-cat={c.id} onClick={() => jumpTo(c.id)}
                   className={cn('relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition',
                     isAct ? 'bg-brand-deep text-surface shadow-sm' : 'bg-paper text-ink-soft hover:bg-paper-2')}>
-                  {c.image && <img src={c.image} alt="" className="h-4 w-4 rounded-full object-cover" />}
+                  {c.urlImagen && <img src={c.urlImagen} alt="" className="h-4 w-4 rounded-full object-cover" />}
                   <span>{c.name[lang]}</span>
                 </button>
               );
@@ -306,7 +306,7 @@ function FeaturedCard({ p }: { p: Product }) {
   return (
     <Link to={`/product/${p.id}`} className="group w-[168px] shrink-0 snap-start rounded-2xl bg-paper/70 p-2 ring-1 ring-line/80 transition hover:bg-paper">
       <div className="relative">
-        <Img src={p.photo} alt={p.name[lang]} className="aspect-[4/3] rounded-xl" imgClassName="group-hover:scale-105" />
+        <Img src={p.urlImagen} alt={p.name[lang]} className="aspect-[4/3] rounded-xl" imgClassName="group-hover:scale-105" />
         {plainItem ? (
           <div onClick={e => e.preventDefault()} className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-brand-deep px-1.5 py-1 text-surface shadow-md">
             <button onClick={dec} aria-label="−" className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15 active:scale-90"><Minus size={13} strokeWidth={2.4} /></button>
@@ -373,7 +373,7 @@ function DishRow({ p }: { p: Product }) {
       </div>
 
       <div className="relative shrink-0 self-center">
-        <Img src={p.photo} alt={p.name[lang]} className="h-[96px] w-[96px] rounded-2xl ring-1 ring-ink/5" imgClassName="group-hover:scale-105" />
+        <Img src={p.urlImagen} alt={p.name[lang]} className="h-[96px] w-[96px] rounded-2xl ring-1 ring-ink/5" imgClassName="group-hover:scale-105" />
         {plainItem ? (
           <div onClick={e => e.preventDefault()}
             className="absolute -bottom-1.5 -right-1 flex items-center gap-1 rounded-full bg-brand-deep px-1.5 py-1 text-surface shadow-lg ring-2 ring-surface">

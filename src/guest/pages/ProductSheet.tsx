@@ -57,7 +57,7 @@ export function ProductSheet() {
     <div className="min-h-dvh bg-surface pb-28">
       {/* Photo Hero */}
       <div className="relative aspect-[4/3] w-full bg-paper-2">
-        <Img src={product.photo} alt={product.name[lang]} eager className="h-full w-full" />
+        <Img src={product.urlImagen} alt={product.name[lang]} eager className="h-full w-full" />
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
         <button onClick={() => navigate(-1)} aria-label={t('back', lang)}
           className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-surface/90 text-ink shadow-md backdrop-blur transition active:scale-90">

@@ -64,7 +64,7 @@ export function CartPage() {
         <div className="divide-y divide-line rounded-2xl bg-paper/50 px-4 ring-1 ring-line">
           {detailed.map(i => (
             <div key={i.key} className="flex gap-3 py-4">
-              <Img src={i.product.photo} alt={i.product.name[lang]} className="h-16 w-16 shrink-0 rounded-xl" />
+              <Img src={i.product.urlImagen} alt={i.product.name[lang]} className="h-16 w-16 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <Link to={`/product/${i.product.id}`} className="font-semibold text-[15px] leading-snug text-ink hover:underline">
@@ -98,7 +98,7 @@ export function CartPage() {
               {drinkUpsells.map(d => (
                 <button key={d.id} onClick={() => { cart.add(d.id); haptic(); toast.show(t('added', lang)); }}
                   className="flex w-[150px] shrink-0 items-center gap-2.5 rounded-2xl bg-paper p-2 text-left ring-1 ring-line transition active:scale-95">
-                  <Img src={d.photo} alt={d.name[lang]} className="h-11 w-11 shrink-0 rounded-xl" />
+                  <Img src={d.urlImagen} alt={d.name[lang]} className="h-11 w-11 shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[12.5px] font-semibold">{d.name[lang]}</div>
                     <div className="tnum text-[12px] font-bold text-brand-deep">{money(d.price)}</div>

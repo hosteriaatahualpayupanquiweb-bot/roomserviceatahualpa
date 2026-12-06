@@ -83,7 +83,7 @@ const dict: Record<string, Record<Lang, string>> = {
   modifiers: { es: 'Modificadores', en: 'Modifiers', pt: 'Modificadores' },
   allergens: { es: 'Alérgenos', en: 'Allergens', pt: 'Alergênicos' },
   tags: { es: 'Etiquetas', en: 'Tags', pt: 'Tags' },
-  photo: { es: 'Foto', en: 'Photo', pt: 'Foto' },
+  urlImagen: { es: 'URL de la imagen', en: 'Image URL', pt: 'URL da imagem' },
   unit: { es: 'Unidad', en: 'Unit', pt: 'Unidade' },
   sort: { es: 'Orden', en: 'Sort', pt: 'Ordem' },
   // Guest experience

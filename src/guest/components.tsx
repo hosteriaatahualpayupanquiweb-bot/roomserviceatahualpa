@@ -163,7 +163,7 @@ export function CartBar({ bottomOffset = 'bottom-0' }: { bottomOffset?: string }
           className={cn('pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[440px] px-4 pb-2', bottomOffset)}>
           <Link to="/cart" className={cn('pointer-events-auto flex items-center gap-3 rounded-2xl bg-brand-deep px-4 py-2.5 text-surface shadow-[0_14px_34px_-10px_rgba(107,30,26,.65)] transition active:scale-[.985]', bump && 'bump')}>
             <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-white/15 overflow-hidden">
-              {lastProduct?.photo ? <img src={lastProduct.photo} alt="" className="h-full w-full object-cover" /> : <ShoppingBag size={17} strokeWidth={1.8} />}
+              {lastProduct?.urlImagen ? <img src={lastProduct.urlImagen} alt="" className="h-full w-full object-cover" /> : <ShoppingBag size={17} strokeWidth={1.8} />}
               <motion.span key={count} initial={{ scale: .4 }} animate={{ scale: 1 }} className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-sun px-1 text-[10px] font-bold text-ink">{count}</motion.span>
             </span>
             <span className="flex-1 text-[14.5px] font-semibold">{t('viewOrder', lang)}</span>
