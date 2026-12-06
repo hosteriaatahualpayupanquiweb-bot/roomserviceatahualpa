@@ -73,7 +73,7 @@ const dict: Record<string, Record<Lang, string>> = {
   exportData: { es: 'Exportar todo (JSON)', en: 'Export all (JSON)', pt: 'Exportar tudo (JSON)' },
   importData: { es: 'Importar JSON', en: 'Import JSON', pt: 'Importar JSON' },
   noRoom: { es: 'Ingresá tu número de habitación', en: 'Enter your room number', pt: 'Informe o número do seu quarto' },
-  invalidQR: { es: 'Habitación no disponible', en: 'Room unavailable', pt: 'Quarto indisponível' },
+  roomUnavailable: { es: 'Habitación no disponible', en: 'Room unavailable', pt: 'Quarto indisponível' },
   orderSent: { es: '¡Pedido enviado!', en: 'Order sent!', pt: 'Pedido enviado!' },
   estimatedDelivery: { es: 'Entrega estimada', en: 'Estimated delivery', pt: 'Entrega estimada' },
   minutes: { es: 'minutos', en: 'minutes', pt: 'minutos' },

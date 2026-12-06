@@ -165,7 +165,7 @@ export function HomePage() {
 
       {status === 'invalid' && (
         <div className="mx-4 mt-3 rounded-xl bg-brand-red/10 px-3.5 py-2.5 text-xs font-medium text-brand-red ring-1 ring-brand-red/20">
-          {t('invalidQR', lang)}. {t('bookAtReception', lang)}.
+          {t('roomUnavailable', lang)}. {t('bookAtReception', lang)}.
         </div>
       )}
 
