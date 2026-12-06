@@ -1,3 +1,6 @@
+import { isSupabaseEnabled } from '../../lib/supabase';
+import { SupabaseRepository } from './supabaseRepository';
+import { ALL_KEYS, readLocal, writeLocal } from './local';
 import type { Room, Guest, Stay, Category, Product, Order, Settings, HotelEvent } from '../../shared/types';
 
 export interface Repository {
@@ -22,34 +25,25 @@ export interface Repository {
   importAll(json: string): void;
 }
 
-const KEY = (k: string) => `haya_${k}`;
-const ALL = ['rooms', 'guests', 'stays', 'categories', 'products', 'orders', 'events', 'settings', 'version'];
-
 export class LocalStorageRepository implements Repository {
-  private read<T>(k: string, fallback: T): T {
-    try { const v = localStorage.getItem(KEY(k)); return v ? JSON.parse(v) as T : fallback; }
-    catch { return fallback; }
-  }
-  private write(k: string, v: unknown) { localStorage.setItem(KEY(k), JSON.stringify(v)); }
+  getRooms() { return readLocal<Room[]>('rooms', []); }
+  saveRooms(v: Room[]) { writeLocal('rooms', v); }
+  getGuests() { return readLocal<Guest[]>('guests', []); }
+  saveGuests(v: Guest[]) { writeLocal('guests', v); }
+  getStays() { return readLocal<Stay[]>('stays', []); }
+  saveStays(v: Stay[]) { writeLocal('stays', v); }
+  getCategories() { return readLocal<Category[]>('categories', []); }
+  saveCategories(v: Category[]) { writeLocal('categories', v); }
+  getProducts() { return readLocal<Product[]>('products', []); }
+  saveProducts(v: Product[]) { writeLocal('products', v); }
+  getOrders() { return readLocal<Order[]>('orders', []); }
+  saveOrders(v: Order[]) { writeLocal('orders', v); }
+  getEvents() { return readLocal<HotelEvent[]>('events', []); }
+  saveEvents(v: HotelEvent[]) { writeLocal('events', v); }
+  getSettings() { return readLocal<Settings>('settings', {} as Settings); }
+  saveSettings(v: Settings) { writeLocal('settings', v); }
 
-  getRooms() { return this.read<Room[]>('rooms', []); }
-  saveRooms(v: Room[]) { this.write('rooms', v); }
-  getGuests() { return this.read<Guest[]>('guests', []); }
-  saveGuests(v: Guest[]) { this.write('guests', v); }
-  getStays() { return this.read<Stay[]>('stays', []); }
-  saveStays(v: Stay[]) { this.write('stays', v); }
-  getCategories() { return this.read<Category[]>('categories', []); }
-  saveCategories(v: Category[]) { this.write('categories', v); }
-  getProducts() { return this.read<Product[]>('products', []); }
-  saveProducts(v: Product[]) { this.write('products', v); }
-  getOrders() { return this.read<Order[]>('orders', []); }
-  saveOrders(v: Order[]) { this.write('orders', v); }
-  getEvents() { return this.read<HotelEvent[]>('events', []); }
-  saveEvents(v: HotelEvent[]) { this.write('events', v); }
-  getSettings() { return this.read<Settings>('settings', {} as Settings); }
-  saveSettings(v: Settings) { this.write('settings', v); }
-
-  reset() { ALL.forEach(k => localStorage.removeItem(KEY(k))); }
+  reset() { ALL_KEYS.forEach(k => localStorage.removeItem(`haya_${k}`)); }
   exportAll() {
     return JSON.stringify({
       rooms: this.getRooms(), guests: this.getGuests(), stays: this.getStays(),
@@ -70,4 +64,5 @@ export class LocalStorageRepository implements Repository {
   }
 }
 
-export const repo: Repository = new LocalStorageRepository();
+/** Supabase when VITE_SUPABASE_* are defined at build time; localStorage otherwise (e.g. dev sin .env). */
+export const repo: Repository = isSupabaseEnabled ? new SupabaseRepository() : new LocalStorageRepository();

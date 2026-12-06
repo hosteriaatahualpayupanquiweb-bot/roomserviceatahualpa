@@ -14,6 +14,28 @@ export function AdminMenu() {
   const [editingProd, setEditingProd] = useState<Product | null>(null);
   const [filterCat, setFilterCat] = useState<string>('all');
   const reload = () => { setCats(repo.getCategories()); setProds(repo.getProducts()); };
+
+  const moveCat = (id: string, dir: -1 | 1) => {
+    const sorted = [...cats].sort((a, b) => a.sort - b.sort);
+    const idx = sorted.findIndex(c => c.id === id);
+    const ni = idx + dir;
+    if (ni < 0 || ni >= sorted.length) return;
+    const a = sorted[idx], b = sorted[ni];
+    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
+    repo.saveCategories(cats.map(c => c.id === a.id ? a : c.id === b.id ? b : c));
+    reload();
+  };
+  const moveProd = (id: string, dir: -1 | 1) => {
+    const list = prods.filter(p => filterCat === 'all' || p.categoryId === filterCat);
+    const sorted = [...list].sort((a, b) => a.sort - b.sort);
+    const idx = sorted.findIndex(p => p.id === id);
+    const ni = idx + dir;
+    if (ni < 0 || ni >= sorted.length) return;
+    const a = sorted[idx], b = sorted[ni];
+    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
+    repo.saveProducts(prods.map(p => p.id === a.id ? a : p.id === b.id ? b : p));
+    reload();
+  };
   useEffect(reload, []);
 
   const saveCat = (c: Category) => {
@@ -24,6 +46,10 @@ export function AdminMenu() {
   const removeCat = (id: string) => { repo.saveCategories(cats.filter(c => c.id !== id)); reload(); };
 
   const saveProd = (p: Product) => {
+    if (p.featured) {
+      const others = prods.filter(x => x.id !== p.id && x.featured).length;
+      if (others >= 6) { alert('Máximo 6 productos destacados'); p.featured = false; }
+    }
     p.updatedAt = new Date().toISOString();
     const list = prods.map(x => x.id === p.id ? p : x);
     if (!prods.find(x => x.id === p.id)) list.push(p);
@@ -56,7 +82,9 @@ export function AdminMenu() {
                   <div className="font-semibold text-brand-deep">{c.name.es} <span className="text-xs text-muted">({c.name.en})</span></div>
                   <div className="text-xs text-muted">Orden {c.sort} · {c.availableFrom ?? '—'} a {c.availableTo ?? '—'} · {c.active ? 'activa' : 'inactiva'}</div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1 items-center">
+                  <button onClick={() => moveCat(c.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+                  <button onClick={() => moveCat(c.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
                   <Button variant="ghost" onClick={() => setEditingCat(c)}>Editar</Button>
                   <Button variant="danger" onClick={() => removeCat(c.id)}>✕</Button>
                 </div>
@@ -86,10 +114,12 @@ export function AdminMenu() {
                   {p.photo ? <img src={p.photo} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center">🍽️</div>}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-brand-deep truncate">{p.name.es}</div>
+                  <div className="font-semibold text-brand-deep truncate">{p.name.es} {p.featured ? '⭐' : ''}</div>
                   <div className="text-xs text-muted">${p.price.toLocaleString('es-AR')} · {p.available ? 'disponible' : 'AGOTADO'}</div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1 items-center">
+                  <button onClick={() => moveProd(p.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+                  <button onClick={() => moveProd(p.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
                   <Button variant="ghost" onClick={() => toggleAvail(p.id)}>{p.available ? 'Agotar' : 'Activar'}</Button>
                   <Button variant="ghost" onClick={() => setEditingProd(p)}>Editar</Button>
                   <Button variant="danger" onClick={() => removeProd(p.id)}>✕</Button>
@@ -104,7 +134,7 @@ export function AdminMenu() {
         {editingCat && <CatForm cat={editingCat} onSave={saveCat} onCancel={() => setEditingCat(null)} />}
       </Modal>
       <Modal open={!!editingProd} onClose={() => setEditingProd(null)} title="Producto">
-        {editingProd && <ProdForm prod={editingProd} cats={cats} onSave={saveProd} onCancel={() => setEditingProd(null)} />}
+        {editingProd && <ProdForm prod={editingProd} cats={cats} onSave={saveProd} onCancel={() => setEditingProd(null)} featuredCount={prods.filter(p => p.featured && p.id !== editingProd.id).length} />}
       </Modal>
     </div>
   );
@@ -122,6 +152,8 @@ function CatForm({ cat, onSave, onCancel }: any) {
         <Input placeholder="Desde (HH:mm)" value={c.availableFrom ?? ''} onChange={(e: any) => setC({ ...c, availableFrom: e.target.value })} />
         <Input placeholder="Hasta (HH:mm)" value={c.availableTo ?? ''} onChange={(e: any) => setC({ ...c, availableTo: e.target.value })} />
       </div>
+      <Input placeholder="URL de imagen" value={c.image ?? ''} onChange={(e: any) => setC({ ...c, image: e.target.value })} />
+      {c.image && <img src={c.image} alt="" className="w-24 h-24 object-cover rounded-lg" />}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.active} onChange={e => setC({ ...c, active: e.target.checked })} /> Activa</label>
       <div className="flex gap-2 justify-end">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
@@ -131,7 +163,7 @@ function CatForm({ cat, onSave, onCancel }: any) {
   );
 }
 
-function ProdForm({ prod, cats, onSave, onCancel }: any) {
+function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
   const [p, setP] = useState(prod);
   const onPhoto = (e: any) => {
     const f = e.target.files?.[0]; if (!f) return;
@@ -208,6 +240,10 @@ function ProdForm({ prod, cats, onSave, onCancel }: any) {
         </div>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.available} onChange={e => setP({ ...p, available: e.target.checked })} /> Disponible</label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={!!p.featured} disabled={!p.featured && featuredCount >= 6} onChange={e => setP({ ...p, featured: e.target.checked })} />
+        Destacado (favorito de la casa) {!p.featured && featuredCount >= 6 ? '(máximo 6)' : ''}
+      </label>
       <Input type="number" placeholder="Orden" value={p.sort} onChange={(e: any) => setP({ ...p, sort: Number(e.target.value) })} />
       <div className="flex gap-2 justify-end">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>

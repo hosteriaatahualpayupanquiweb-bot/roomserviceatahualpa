@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, X, Plus, Leaf, Clock } from 'lucide-react';
+import { Search, X, Plus, Leaf, Clock, ShoppingBag } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, isOpen, money, useNow } from '../../lib/utils';
-import { Img, TopBar } from '../components';
+import { Img, TopBar, useCartTotals } from '../components';
 import type { Product } from '../../shared/types';
 import { cn } from '../../shared/ui';
 
@@ -16,6 +16,7 @@ export function MenuPage() {
   const now = useNow();
   const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), []);
   const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), []);
+  const { count: cartCount } = useCartTotals();
   const settings = repo.getSettings();
   const [active, setActive] = useState(categories[0]?.id);
   const [q, setQ] = useState('');
@@ -68,7 +69,15 @@ export function MenuPage() {
           ) : (
             <motion.div key="t" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <TopBar transparent title={<span>{t('menu', lang)} <span className="text-muted">· Room service</span></span>}
-                right={<button onClick={() => setSearching(true)} aria-label={t('search', lang)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/[.04] ring-1 ring-ink/10"><Search size={16} strokeWidth={1.8} /></button>} />
+                right={
+                  <div className="flex items-center gap-1">
+                    <Link to="/cart" className="relative grid h-9 w-9 place-items-center rounded-full bg-ink/[.04] ring-1 ring-ink/10">
+                      <ShoppingBag size={16} strokeWidth={1.8} />
+                      {cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-brand-sun px-1 text-[9px] font-bold text-ink">{cartCount}</span>}
+                    </Link>
+                    <button onClick={() => setSearching(true)} aria-label={t('search', lang)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/[.04] ring-1 ring-ink/10"><Search size={16} strokeWidth={1.8} /></button>
+                  </div>
+                } />
             </motion.div>
           )}
         </AnimatePresence>

@@ -146,25 +146,28 @@ export function useCartTotals() {
   return { count, total };
 }
 
-export function CartBar() {
+export function CartBar({ bottomOffset = 'bottom-0' }: { bottomOffset?: string }) {
   const { lang } = useLang();
   const pulse = useCart(s => s.pulse);
+  const cart = useCart();
   const { count, total } = useCartTotals();
   const [bump, setBump] = useState(false);
   useEffect(() => { if (!pulse) return; setBump(true); const id = setTimeout(() => setBump(false), 450); return () => clearTimeout(id); }, [pulse]);
 
+  const lastItem = cart.items[cart.items.length - 1];
+  const lastProduct = lastItem ? repo.getProducts().find(p => p.id === lastItem.productId) : null;
   return (
     <AnimatePresence>
       {count > 0 && (
         <motion.div initial={{ y: 120 }} animate={{ y: 0 }} exit={{ y: 120 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[440px] px-4 safe-bottom">
-          <Link to="/cart" className={cn('pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink px-4 py-3.5 text-surface shadow-[0_18px_40px_-12px_rgba(28,21,18,.55)] transition active:scale-[.985]', bump && 'bump')}>
-            <span className="relative grid h-9 w-9 place-items-center rounded-full bg-surface/10">
-              <ShoppingBag size={17} strokeWidth={1.8} />
+          className={cn('pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[440px] px-4 pb-2', bottomOffset)}>
+          <Link to="/cart" className={cn('pointer-events-auto flex items-center gap-3 rounded-2xl bg-brand-deep px-4 py-2.5 text-surface shadow-[0_14px_34px_-10px_rgba(107,30,26,.65)] transition active:scale-[.985]', bump && 'bump')}>
+            <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-white/15 overflow-hidden">
+              {lastProduct?.photo ? <img src={lastProduct.photo} alt="" className="h-full w-full object-cover" /> : <ShoppingBag size={17} strokeWidth={1.8} />}
               <motion.span key={count} initial={{ scale: .4 }} animate={{ scale: 1 }} className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-sun px-1 text-[10px] font-bold text-ink">{count}</motion.span>
             </span>
-            <span className="flex-1 text-[15px] font-semibold">{t('viewOrder', lang)}</span>
-            <span className="tnum text-[15px] font-semibold">{money(total)}</span>
+            <span className="flex-1 text-[14.5px] font-semibold">{t('viewOrder', lang)}</span>
+            <span className="tnum text-[15px] font-bold">{money(total)}</span>
           </Link>
         </motion.div>
       )}

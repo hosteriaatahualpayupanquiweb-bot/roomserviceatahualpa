@@ -1,10 +1,24 @@
+import { isSupabaseEnabled } from '../../lib/supabase';
 import { repo } from './repository';
+import { SupabaseRepository } from './supabaseRepository';
 import { seedCategories, seedEvents, seedProducts, seedRooms, seedSettings } from '../mock/seed';
 
 /** Bump when the seeded catalogue changes so existing installs get the new menu. */
 const DATA_VERSION = 2;
 
-export function initData() {
+let started: Promise<void> | null = null;
+
+/** Loads data (from Supabase if configured) and applies seeds; safe to call twice (StrictMode). */
+export function initData(): Promise<void> {
+  started ??= runInit().catch(e => console.error('[init] error inicializando datos', e));
+  return started;
+}
+
+async function runInit() {
+  // 1. Traer el estado compartido desde Supabase al espejo local.
+  if (isSupabaseEnabled && repo instanceof SupabaseRepository) await repo.pull();
+
+  // 2. Sembrar lo que falte (mismo comportamiento que la version local).
   const current = Number(localStorage.getItem('haya_version') || 0);
   const outdated = current < DATA_VERSION;
 
@@ -21,4 +35,7 @@ export function initData() {
     localStorage.removeItem('haya_cart');
     localStorage.setItem('haya_version', String(DATA_VERSION));
   }
+
+  // 3. Asegurar que lo sembrado quede subido a la BD antes de renderizar.
+  if (repo instanceof SupabaseRepository) await repo.flushNow();
 }

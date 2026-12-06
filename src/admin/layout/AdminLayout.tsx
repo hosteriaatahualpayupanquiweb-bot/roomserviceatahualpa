@@ -7,6 +7,7 @@ const nav = [
   { to: '/admin/rooms', label: 'Habitaciones', icon: '🛏️' },
   { to: '/admin/guests', label: 'Huéspedes', icon: '👤' },
   { to: '/admin/menu', label: 'Menú', icon: '📋' },
+  { to: '/admin/events', label: 'Eventos', icon: 'E' },
   { to: '/admin/orders', label: 'Pedidos', icon: '🧾' },
   { to: '/admin/reports', label: 'Ventas', icon: '📈' },
   { to: '/admin/settings', label: 'Configuración', icon: '⚙️' },

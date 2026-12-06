@@ -1,0 +1,143 @@
+import { useState, useEffect } from 'react';
+import { repo } from '../../data/storage/repository';
+import { Button, Card, Input, Select, Modal, Textarea } from '../../shared/ui';
+import type { HotelEvent } from '../../shared/types';
+import { EventsBanner, DayProgramme } from '../../guest/events';
+
+const KINDS: HotelEvent['kind'][] = ['musica', 'gastronomia', 'bienestar', 'aventura', 'familia'];
+
+function newEvent(): HotelEvent {
+  return {
+    id: 'ev_' + Date.now(),
+    kind: 'gastronomia',
+    image: '',
+    start: '19:00',
+    end: '21:00',
+    active: true,
+    featured: false,
+    sort: 1,
+    price: 0,
+    title: { es: '', en: '', pt: '' },
+    description: { es: '', en: '', pt: '' },
+    location: { es: '', en: '', pt: '' },
+  };
+}
+
+export function AdminEvents() {
+  const [events, setEvents] = useState<HotelEvent[]>([]);
+  const [editing, setEditing] = useState<HotelEvent | null>(null);
+  const [preview, setPreview] = useState(false);
+  const reload = () => setEvents(repo.getEvents());
+  useEffect(reload, []);
+
+  const save = (e: HotelEvent) => {
+    const list = events.map(x => x.id === e.id ? e : x);
+    if (!events.find(x => x.id === e.id)) list.push(e);
+    repo.saveEvents(list);
+    reload();
+    setEditing(null);
+    setPreview(true);
+  };
+  const remove = (id: string) => { repo.saveEvents(events.filter(e => e.id !== id)); reload(); };
+  const toggle = (id: string, field: 'active' | 'featured') => {
+    const e = events.find(x => x.id === id)!;
+    (e as any)[field] = !(e as any)[field];
+    repo.saveEvents(events.map(x => x.id === id ? e : x));
+    reload();
+  };
+  const move = (id: string, dir: -1 | 1) => {
+    const sorted = [...events].sort((a, b) => a.sort - b.sort);
+    const idx = sorted.findIndex(e => e.id === id);
+    const ni = idx + dir;
+    if (ni < 0 || ni >= sorted.length) return;
+    const a = sorted[idx], b = sorted[ni];
+    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
+    repo.saveEvents(events.map(e => e.id === a.id ? a : e.id === b.id ? b : e));
+    reload();
+  };
+
+  const sorted = [...events].sort((a, b) => a.sort - b.sort);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="font-serif text-2xl text-brand-deep">Eventos</h1>
+        <Button onClick={() => setEditing(newEvent())}>+ Nuevo evento</Button>
+      </div>
+
+      <div className="space-y-2">
+        {sorted.map(e => (
+          <Card key={e.id} className="p-3 flex gap-3 items-center">
+            <div className="w-16 h-16 rounded-lg bg-card overflow-hidden shrink-0">
+              {e.image ? <img src={e.image} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-muted">Sin imagen</div>}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-brand-deep truncate">{e.title.es || '(sin título)'}</div>
+              <div className="text-xs text-muted">{e.start}{e.end ? ` – ${e.end}` : ''} · {e.location.es} · {e.featured ? 'Destacado' : ''} · {e.active ? 'Activo' : 'Inactivo'}</div>
+            </div>
+            <div className="flex gap-1 items-center">
+              <button onClick={() => move(e.id, -1)} className="px-2 py-1 rounded bg-card text-xs">▲</button>
+              <button onClick={() => move(e.id, 1)} className="px-2 py-1 rounded bg-card text-xs">▼</button>
+              <Button variant="ghost" onClick={() => toggle(e.id, 'active')}>{e.active ? 'Desactivar' : 'Activar'}</Button>
+              <Button variant="ghost" onClick={() => toggle(e.id, 'featured')}>{e.featured ? 'Quitar destacado' : 'Destacar'}</Button>
+              <Button variant="ghost" onClick={() => setEditing(e)}>Editar</Button>
+              <Button variant="danger" onClick={() => remove(e.id)}>✕</Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {preview && sorted.filter(e => e.active).length > 0 && (
+        <Card className="p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-brand-deep">Vista previa (al guardar)</h3>
+            <Button variant="ghost" onClick={() => setPreview(false)}>Cerrar</Button>
+          </div>
+          <EventsBanner events={sorted.filter(e => e.active)} now={new Date()} lang="es" />
+          <DayProgramme events={sorted.filter(e => e.active)} now={new Date()} lang="es" />
+        </Card>
+      )}
+
+      <Modal open={!!editing} onClose={() => setEditing(null)} title="Evento">
+        {editing && <EventForm ev={editing} onSave={save} onCancel={() => setEditing(null)} />}
+      </Modal>
+    </div>
+  );
+}
+
+function EventForm({ ev, onSave, onCancel }: any) {
+  const [e, setE] = useState(ev);
+  const updateLang = (field: 'title' | 'description' | 'location', lang: string, value: string) => {
+    setE((prev: any) => ({ ...prev, [field]: { ...prev[field], [lang]: value } }));
+  };
+  return (
+    <div className="space-y-3 max-h-[70vh] overflow-auto">
+      <Input placeholder="Título ES" value={e.title.es} onChange={(x: any) => updateLang('title', 'es', x.target.value)} />
+      <Input placeholder="Título EN" value={e.title.en} onChange={(x: any) => updateLang('title', 'en', x.target.value)} />
+      <Input placeholder="Título PT" value={e.title.pt} onChange={(x: any) => updateLang('title', 'pt', x.target.value)} />
+      <Textarea placeholder="Descripción ES" value={e.description.es} onChange={(x: any) => updateLang('description', 'es', x.target.value)} />
+      <Textarea placeholder="Descripción EN" value={e.description.en} onChange={(x: any) => updateLang('description', 'en', x.target.value)} />
+      <Textarea placeholder="Descripción PT" value={e.description.pt} onChange={(x: any) => updateLang('description', 'pt', x.target.value)} />
+      <Input placeholder="Ubicación ES" value={e.location.es} onChange={(x: any) => updateLang('location', 'es', x.target.value)} />
+      <Input placeholder="Ubicación EN" value={e.location.en} onChange={(x: any) => updateLang('location', 'en', x.target.value)} />
+      <Input placeholder="Ubicación PT" value={e.location.pt} onChange={(x: any) => updateLang('location', 'pt', x.target.value)} />
+      <Select value={e.kind} onChange={(x: any) => setE({ ...e, kind: x.target.value })}>
+        {KINDS.map(k => <option key={k} value={k}>{k}</option>)}
+      </Select>
+      <Input placeholder="URL de imagen" value={e.image} onChange={(x: any) => setE({ ...e, image: x.target.value })} />
+      {e.image && <img src={e.image} alt="" className="w-32 h-32 object-cover rounded-lg" onError={(ev: any) => { ev.target.style.display = 'none'; }} />}
+      <div className="flex gap-2">
+        <Input placeholder="Inicio (HH:mm)" value={e.start} onChange={(x: any) => setE({ ...e, start: x.target.value })} />
+        <Input placeholder="Fin (HH:mm)" value={e.end || ''} onChange={(x: any) => setE({ ...e, end: x.target.value })} />
+      </div>
+      <Input type="number" placeholder="Precio (0 = sin cargo)" value={e.price || 0} onChange={(x: any) => setE({ ...e, price: Number(x.target.value) })} />
+      <Input type="number" placeholder="Orden" value={e.sort} onChange={(x: any) => setE({ ...e, sort: Number(x.target.value) })} />
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={e.active} onChange={x => setE({ ...e, active: x.target.checked })} /> Activo</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={e.featured} onChange={x => setE({ ...e, featured: x.target.checked })} /> Destacado (banner)</label>
+      <div className="flex gap-2 justify-end">
+        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
+        <Button onClick={() => onSave(e)}>Guardar</Button>
+      </div>
+    </div>
+  );
+}

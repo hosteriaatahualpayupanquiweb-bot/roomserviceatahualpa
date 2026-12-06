@@ -1,25 +1,38 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Wifi, Phone, Coffee, Plus, Info } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Search, X, Plus, Minus, Leaf, Clock, ChevronRight, DoorOpen } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
-import { useCart, useLang, useToast } from '../../lib/store';
+import { itemKey, useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
-import { eventPhase, eventsForDay, greeting, haptic, isOpen, money, useNow, useReveal } from '../../lib/utils';
-import { Img, LangSwitch, Logo, SectionTitle } from '../components';
+import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal } from '../../lib/utils';
+import { Img, LangSwitch, Logo } from '../components';
 import { DayProgramme, EventsBanner } from '../events';
+import type { Product } from '../../shared/types';
+import { cn } from '../../shared/ui';
 
 type Status = 'loading' | 'ok' | 'invalid' | 'noroom';
 
 export function HomePage() {
   const { room } = useParams();
-  const navigate = useNavigate();
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
   const now = useNow();
   const revealRef = useReveal<HTMLDivElement>();
+
   const [status, setStatus] = useState<Status>('loading');
+  const [q, setQ] = useState('');
+  const [roomPicker, setRoomPicker] = useState(false);
+
+  const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), []);
+  const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), []);
+  const settings = repo.getSettings();
+  const rooms = useMemo(() => repo.getRooms().filter(r => r.active), []);
+
+  const [activeCat, setActiveCat] = useState(categories[0]?.id || '');
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const lock = useRef(false);
 
   useEffect(() => {
     if (!room) { setStatus(cart.roomNumber ? 'ok' : 'noroom'); return; }
@@ -38,180 +51,346 @@ export function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
-  const settings = repo.getSettings();
-  const products = repo.getProducts().filter(p => p.available);
-  const categories = repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort);
-  const featured = products.filter(p => p.featured);
-  const today = eventsForDay(repo.getEvents(), now);
-  const banner = useMemo(() => {
-    const upcoming = today.filter(e => eventPhase(e, now).state !== 'done');
-    const list = upcoming.length ? upcoming : today;
-    return [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || 0);
-  }, [today.length, Math.floor(now.getTime() / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Today's events for banner + chronological schedule
+  const todayEvents = eventsForDay(repo.getEvents(), now);
+  const bannerEvents = useMemo(() => {
+    const upcoming = todayEvents.filter(e => eventPhase(e, now).state !== 'done');
+    const list = upcoming.length ? upcoming : todayEvents;
+    return [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
+  }, [todayEvents.length, Math.floor(now.getTime() / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const featured = useMemo(() => products.filter(p => p.available && p.featured), [products]);
+
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const searching = q.trim().length > 0;
+  const searchResults = useMemo(() => {
+    if (!searching) return [];
+    const nq = norm(q);
+    return products.filter(p => norm(p.name[lang] + ' ' + p.description[lang]).includes(nq));
+  }, [products, q, lang, searching]);
+
+  // Scroll-spy for category pills
+  useEffect(() => {
+    if (searching) return;
+    const io = new IntersectionObserver(entries => {
+      if (lock.current) return;
+      const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (vis) setActiveCat(vis.target.id);
+    }, { rootMargin: '-148px 0px -65% 0px' });
+    categories.forEach(c => { const el = document.getElementById(c.id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [categories, searching]);
+
+  useEffect(() => {
+    const el = tabsRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCat}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [activeCat]);
+
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id); if (!el) return;
+    lock.current = true; setActiveCat(id);
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 144, behavior: 'smooth' });
+    setTimeout(() => { lock.current = false; }, 650);
+  };
 
   const open = isOpen(settings.roomServiceFrom, settings.roomServiceTo, now);
-  const firstName = cart.guestName?.split(' ')[0];
-  const dateLabel = now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const copyWifi = async () => {
-    try { await navigator.clipboard.writeText(settings.wifiPassword || ''); } catch { /* ignore */ }
-    haptic(); toast.show(`Wi-Fi · ${t('copied', lang)}`);
+  const selectDemoRoom = (rNum: string) => {
+    const r = rooms.find(x => x.number === rNum);
+    if (!r) return;
+    cart.setRoom(r.id, r.number);
+    setStatus('ok');
+    setRoomPicker(false);
+    haptic();
+    toast.show(`${t('room', lang)} ${r.number}`);
   };
-  const quickAdd = (id: string) => { cart.add(id); haptic(); toast.show(t('added', lang)); };
 
   return (
-    <div ref={revealRef}>
-      {/* ───── Hero ───── */}
-      <section className="relative h-[min(78dvh,640px)] min-h-[520px] overflow-hidden bg-night text-white">
-        <img src="/img/hero/ok.jpg" alt="Hostería Municipal Atahualpa Yupanqui, Tafí Viejo" className="absolute inset-0 h-full w-full object-cover animate-ken" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,16,14,.7)_0%,rgba(21,16,14,.1)_30%,rgba(21,16,14,.25)_55%,#15100E_100%)]" />
+    <div ref={revealRef} className="bg-surface">
+      {/* ───── Sticky Delivery Header (PedidosYa-style) ───── */}
+      <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-xl border-b border-line/80">
+        <div className="motif-border motif-thin" />
 
-        <div className="relative z-10 flex items-center justify-between px-5 pt-5 animate-fade-in">
-          <Logo light />
-          <LangSwitch light />
+        {/* Brand + Room + Lang */}
+        <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <Logo className="scale-[0.86] origin-left" />
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[12px]">
+              <button onClick={() => setRoomPicker(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-deep/8 px-2.5 py-0.5 font-semibold text-brand-deep transition active:scale-95">
+                <DoorOpen size={12} strokeWidth={2.2} />
+                {cart.roomNumber ? `${t('room', lang)} ${cart.roomNumber}` : (lang === 'en' ? 'Select room' : lang === 'pt' ? 'Escolher quarto' : 'Elegir habitación')}
+              </button>
+              <span className="inline-flex items-center gap-1.5 text-muted">
+                <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-[#3C8D40] animate-pulse-dot' : 'bg-muted/50'}`} />
+                {open ? '20–40 min' : t('kitchenClosed', lang)}
+              </span>
+            </div>
+          </div>
+          <LangSwitch />
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-7">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .9, ease: [0.16, 1, 0.3, 1] }}>
-            <div className="eyebrow text-white/70">
-              {status === 'ok' && cart.roomNumber ? `${t('room', lang)} ${cart.roomNumber}` : 'Room service'} · Tafí Viejo
-            </div>
-            <h1 className="mt-3 font-serif text-[44px] leading-[.98] font-light tracking-[-0.02em] text-balance">
-              {greeting(lang, now)}{firstName ? <>,<br /><em className="font-normal italic text-brand-sun">{firstName}</em></> : '.'}
-            </h1>
-            <p className="mt-3 max-w-[30ch] text-[15px] leading-relaxed text-white/80">{settings.welcomeText?.[lang]}</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .9, delay: .15, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 flex items-center gap-3">
-            <button onClick={() => navigate('/menu')}
-              className="group flex h-[52px] flex-1 items-center justify-between rounded-full bg-surface pl-6 pr-1.5 text-[15px] font-semibold text-ink transition active:scale-[.98]">
-              {t('orderRoomService', lang)}
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-surface transition-transform group-hover:translate-x-0.5">
-                <ArrowRight size={18} strokeWidth={1.8} />
-              </span>
-            </button>
-          </motion.div>
-
-          <div className="mt-4 flex items-center gap-2 text-[12.5px] text-white/75">
-            <span className={`h-2 w-2 rounded-full ${open ? 'bg-[#7CC77F] animate-pulse-dot' : 'bg-white/40'}`} />
-            {open
-              ? <>{t('kitchenOpen', lang)} · {t('until', lang)} {settings.roomServiceTo}</>
-              : <>{t('kitchenClosed', lang)} · {t('opensAt', lang)} {settings.roomServiceFrom}</>}
+        {/* Search input */}
+        <div className="px-4 pb-2.5">
+          <div className="flex h-10 items-center gap-2 rounded-xl bg-paper px-3.5 ring-1 ring-line focus-within:ring-brand-deep/40">
+            <Search size={16} className="shrink-0 text-muted" />
+            <input value={q} onChange={e => setQ(e.target.value)}
+              placeholder={lang === 'en' ? 'Search empanadas, burgers, drinks…' : lang === 'pt' ? 'Buscar empanadas, lanches, bebidas…' : 'Buscar empanadas, lomos, bebidas…'}
+              className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted/80" />
+            {searching && (
+              <button onClick={() => setQ('')} aria-label={t('cancel', lang)} className="text-muted hover:text-ink">
+                <X size={16} />
+              </button>
+            )}
           </div>
         </div>
-      </section>
-      <div className="motif-border" />
+
+        {/* Sticky Category Pills */}
+        {!searching && (
+          <div ref={tabsRef} className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2.5">
+            {categories.map(c => {
+              const isAct = activeCat === c.id;
+              return (
+                <button key={c.id} data-cat={c.id} onClick={() => jumpTo(c.id)}
+                  className={cn('relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition',
+                    isAct ? 'bg-brand-deep text-surface shadow-sm' : 'bg-paper text-ink-soft hover:bg-paper-2')}>
+                  {c.image && <img src={c.image} alt="" className="h-4 w-4 rounded-full object-cover" />}
+                  <span>{c.name[lang]}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </header>
 
       {status === 'invalid' && (
-        <div className="mx-5 mt-5 flex gap-3 rounded-2xl bg-brand-red/8 p-4 text-sm text-brand-red ring-1 ring-brand-red/20">
-          <Info size={18} className="mt-0.5 shrink-0" /> <span>{t('invalidQR', lang)}. {t('bookAtReception', lang)}.</span>
-        </div>
-      )}
-      {status === 'noroom' && (
-        <div className="mx-5 mt-5 flex gap-3 rounded-2xl bg-paper p-4 text-[13px] text-ink-soft ring-1 ring-line">
-          <Info size={17} className="mt-0.5 shrink-0 text-brand-terracotta" /> <span>{t('demoMode', lang)}</span>
+        <div className="mx-4 mt-3 rounded-xl bg-brand-red/10 px-3.5 py-2.5 text-xs font-medium text-brand-red ring-1 ring-brand-red/20">
+          {t('invalidQR', lang)}. {t('bookAtReception', lang)}.
         </div>
       )}
 
-      {/* ───── Today ───── */}
-      <section className="px-5 pt-10">
-        <SectionTitle eyebrow={dateLabel} title={t('todayAtHotel', lang)} className="reveal mb-5" />
-        {banner.length > 0 ? (
-          <div className="reveal"><EventsBanner events={banner} now={now} lang={lang} /></div>
-        ) : (
-          <p className="text-sm text-muted">{t('noEventsToday', lang)}</p>
-        )}
-        {today.length > 0 && (
-          <div className="mt-6 rounded-[22px] bg-paper px-5 py-1 ring-1 ring-line/60">
-            <DayProgramme events={today} now={now} lang={lang} />
+      {searching ? (
+        <div className="px-4 pt-4">
+          <div className="eyebrow text-muted mb-2">{searchResults.length} {lang === 'en' ? 'results' : 'resultados'}</div>
+          {searchResults.length === 0 && <p className="py-16 text-center text-sm text-muted">{t('noResults', lang)}</p>}
+          <div className="divide-y divide-line">
+            {searchResults.map(p => <DishRow key={p.id} p={p} />)}
           </div>
-        )}
-      </section>
-
-      {/* ───── Essentials ───── */}
-      <section className="reveal grid grid-cols-3 gap-2.5 px-5 pt-8">
-        <button onClick={copyWifi} className="group flex flex-col items-start rounded-2xl bg-surface p-3.5 text-left ring-1 ring-line transition active:scale-[.97] hover:ring-ink/20">
-          <Wifi size={18} strokeWidth={1.6} className="text-brand-terracotta" />
-          <span className="mt-6 text-[11px] uppercase tracking-wider text-muted">Wi-Fi</span>
-          <span className="mt-0.5 text-[13px] font-semibold leading-tight">{t('copy', lang)} {lang === 'en' ? 'password' : lang === 'pt' ? 'senha' : 'clave'}</span>
-        </button>
-        <a href={`tel:${settings.restaurantExt || '201'}`} className="flex flex-col items-start rounded-2xl bg-surface p-3.5 ring-1 ring-line transition active:scale-[.97] hover:ring-ink/20">
-          <Phone size={18} strokeWidth={1.6} className="text-brand-terracotta" />
-          <span className="mt-6 text-[11px] uppercase tracking-wider text-muted">{t('callRestaurant', lang)}</span>
-          <span className="mt-0.5 text-[13px] font-semibold leading-tight">{t('ext', lang)} {settings.restaurantExt || '201'}</span>
-        </a>
-        <div className="flex flex-col items-start rounded-2xl bg-surface p-3.5 ring-1 ring-line">
-          <Coffee size={18} strokeWidth={1.6} className="text-brand-terracotta" />
-          <span className="mt-6 text-[11px] uppercase tracking-wider text-muted">{t('breakfast', lang)}</span>
-          <span className="tnum mt-0.5 text-[13px] font-semibold leading-tight">{settings.breakfastHours || '07:00 – 10:30'}</span>
         </div>
-      </section>
-
-      {/* ───── Favourites ───── */}
-      {featured.length > 0 && (
-        <section className="pt-12">
-          <SectionTitle eyebrow="Perdido en las Cerrazones" title={t('houseFavourites', lang)} className="reveal mb-5 px-5"
-            action={<Link to="/menu" className="mb-1 shrink-0 text-[13px] font-semibold underline decoration-line underline-offset-4">{t('seeAll', lang)}</Link>} />
-          <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 scroll-px-5">
-            {featured.map((p, k) => (
-              <motion.div key={p.id} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: k * .06, duration: .6, ease: [0.16, 1, 0.3, 1] }}
-                className="w-[200px] shrink-0 snap-start">
-                <Link to={`/product/${p.id}`} className="group block">
-                  <div className="relative">
-                    <Img src={p.photo} alt={p.name[lang]} className="aspect-[4/5] rounded-[18px]" imgClassName="group-hover:scale-[1.04]" />
-                    <button onClick={(e) => { e.preventDefault(); quickAdd(p.id); }} aria-label={t('addToCart', lang)}
-                      className="absolute bottom-2.5 right-2.5 grid h-10 w-10 place-items-center rounded-full bg-surface text-ink shadow-lg transition active:scale-90">
-                      <Plus size={18} strokeWidth={2} />
-                    </button>
-                  </div>
-                  <div className="mt-3 text-[15px] font-semibold leading-tight">{p.name[lang]}</div>
-                  <div className="tnum mt-1 text-[14px] text-muted">{money(p.price)}</div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ───── Menu index ───── */}
-      <section className="px-5 pt-12">
-        <SectionTitle eyebrow={t('menu', lang)} title={t('explore', lang)} className="reveal mb-4" />
-        <ul>
-          {categories.map((c, k) => (
-            <li key={c.id} className="reveal" style={{ transitionDelay: `${k * 40}ms` }}>
-              <Link to={`/menu#${c.id}`} className="group flex items-center gap-4 border-b border-line py-4">
-                <span className="tnum w-6 font-serif text-[13px] text-muted">{String(k + 1).padStart(2, '0')}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-serif text-[22px] leading-tight transition-colors group-hover:text-brand-deep">{c.name[lang]}</div>
-                  {c.description && <div className="mt-0.5 truncate text-[13px] text-muted">{c.description[lang]}</div>}
+      ) : (
+        <>
+          {/* ───── 1. Immediate Room Service Quick-Order Strip ───── */}
+          {featured.length > 0 && (
+            <section className="pt-4">
+              <div className="flex items-baseline justify-between px-4 mb-2.5">
+                <div>
+                  <span className="eyebrow !text-[10px] text-brand-terracotta">Room Service · Perdido en las Cerrazones</span>
+                  <h2 className="font-serif text-[21px] font-medium leading-tight">{t('houseFavourites', lang)}</h2>
                 </div>
-                <Img src={c.image} alt="" className="h-14 w-14 shrink-0 rounded-full" imgClassName="group-hover:scale-110" />
-                <ArrowUpRight size={18} strokeWidth={1.5} className="shrink-0 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+                <button onClick={() => categories[0] && jumpTo(categories[0].id)} className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand-deep">
+                  {t('viewMenu', lang)} <ChevronRight size={14} />
+                </button>
+              </div>
+              <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 scroll-px-4">
+                {featured.map(p => (
+                  <FeaturedCard key={p.id} p={p} />
+                ))}
+              </div>
+            </section>
+          )}
 
-      {/* ───── Footer ───── */}
-      <footer className="mt-14 bg-night px-5 pb-32 pt-10 text-white/70">
-        <Logo light />
-        <p className="mt-5 max-w-[34ch] text-[13px] leading-relaxed">
-          Restaurante <span className="text-white">Perdido en las Cerrazones</span> · Hotel 4★ · Tafí Viejo, Tucumán.
-        </p>
-        {settings.address && <p className="mt-2 text-[12.5px] text-white/70">{settings.address}</p>}
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-white/60">
-          {settings.phone && <a href={`tel:${settings.phone.replace(/\s/g, '')}`} className="hover:text-white">{settings.phone}</a>}
-          {settings.email && <a href={`mailto:${settings.email}`} className="hover:text-white">{settings.email}</a>}
-          {settings.instagram && <span>@{settings.instagram.replace(/^@/, '')}</span>}
-        </div>
-        <p className="mt-3 text-[12px] leading-relaxed text-white/50">{settings.legalText?.[lang]}</p>
-        <div className="mt-8 flex items-center justify-between text-[11px] text-white/40">
-          <span>© {now.getFullYear()} Hostería Atahualpa Yupanqui</span>
-          <Link to="/admin/login" className="hover:text-white/70">Staff</Link>
-        </div>
-      </footer>
+          {/* ───── 2. Hoy en la hostería (Banner + Grilla cronológica) ───── */}
+          {todayEvents.length > 0 && (
+            <section className="px-4 pt-6 space-y-3">
+              <div className="flex items-baseline justify-between">
+                <div>
+                  <span className="eyebrow !text-[10px] text-brand-terracotta">
+                    {now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </span>
+                  <h2 className="font-serif text-[24px] font-normal leading-tight">{t('todayAtHotel', lang)}</h2>
+                </div>
+                <Link to="/events" className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand-deep">
+                  {t('seeAll', lang)} <ChevronRight size={14} />
+                </Link>
+              </div>
+
+              <EventsBanner events={bannerEvents} now={now} lang={lang} />
+
+              <div className="rounded-[22px] bg-paper px-4 py-1 ring-1 ring-line/70">
+                <DayProgramme events={todayEvents.slice(0, 4)} now={now} lang={lang} />
+              </div>
+            </section>
+          )}
+
+          {/* ───── 3. Full Menu Sections (Inline Ordering) ───── */}
+          <div className="px-4 pt-2">
+            {categories.map(c => {
+              const items = products.filter(p => p.categoryId === c.id);
+              if (!items.length) return null;
+              const catOpen = isOpen(c.availableFrom, c.availableTo, now);
+              return (
+                <section key={c.id} id={c.id} className="scroll-mt-[146px] pt-6">
+                  <div className="flex items-baseline justify-between gap-2 pb-1">
+                    <div>
+                      <h2 className="font-serif text-[22px] font-medium leading-tight">{c.name[lang]}</h2>
+                      {c.description && <p className="text-[12.5px] text-muted">{c.description[lang]}</p>}
+                    </div>
+                    {!catOpen && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper px-2.5 py-0.5 text-[11px] text-ink-soft ring-1 ring-line">
+                        <Clock size={11} /> {c.availableFrom}–{c.availableTo}
+                      </span>
+                    )}
+                  </div>
+                  <div className="divide-y divide-line">
+                    {items.map(p => <DishRow key={p.id} p={p} />)}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          <p className="px-4 pt-8 pb-4 text-center text-[11.5px] leading-relaxed text-muted">{settings.legalText?.[lang]}</p>
+        </>
+      )}
+
+      {/* Room Picker Bottom Sheet (for demo / changing room) */}
+      <AnimatePresence>
+        {roomPicker && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs" onClick={() => setRoomPicker(false)}>
+            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              onClick={e => e.stopPropagation()}
+              className="w-full max-w-[440px] rounded-t-3xl bg-surface p-5 pb-8 shadow-2xl">
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-serif text-xl">{lang === 'en' ? 'Which room are you in?' : lang === 'pt' ? 'Qual é o seu quarto?' : '¿En qué habitación estás?'}</h3>
+                <button onClick={() => setRoomPicker(false)} className="grid h-8 w-8 place-items-center rounded-full bg-paper"><X size={16} /></button>
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {rooms.map(r => (
+                  <button key={r.id} onClick={() => selectDemoRoom(r.number)}
+                    className={cn('h-11 rounded-xl font-semibold text-sm ring-1 transition active:scale-95',
+                      cart.roomNumber === r.number ? 'bg-brand-deep text-surface ring-brand-deep' : 'bg-paper text-ink ring-line hover:bg-paper-2')}>
+                    {r.number}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function FeaturedCard({ p }: { p: Product }) {
+  const { lang } = useLang();
+  const cart = useCart();
+  const toast = useToast();
+  const plainKey = itemKey(p.id, [], undefined);
+  const plainItem = cart.items.find(i => i.key === plainKey);
+
+  const inc = (e: React.MouseEvent) => {
+    e.preventDefault();
+    cart.add(p.id);
+    haptic();
+    if (!plainItem) toast.show(t('added', lang));
+  };
+  const dec = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!plainItem) return;
+    cart.updateQty(plainKey, plainItem.qty - 1);
+    haptic();
+  };
+
+  return (
+    <Link to={`/product/${p.id}`} className="group w-[168px] shrink-0 snap-start rounded-2xl bg-paper/70 p-2 ring-1 ring-line/80 transition hover:bg-paper">
+      <div className="relative">
+        <Img src={p.photo} alt={p.name[lang]} className="aspect-[4/3] rounded-xl" imgClassName="group-hover:scale-105" />
+        {plainItem ? (
+          <div onClick={e => e.preventDefault()} className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-brand-deep px-1.5 py-1 text-surface shadow-md">
+            <button onClick={dec} aria-label="−" className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15 active:scale-90"><Minus size={13} strokeWidth={2.4} /></button>
+            <span className="tnum min-w-[14px] text-center text-[12px] font-bold">{plainItem.qty}</span>
+            <button onClick={inc} aria-label="+" className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15 active:scale-90"><Plus size={13} strokeWidth={2.4} /></button>
+          </div>
+        ) : (
+          <button onClick={inc} aria-label={t('addToCart', lang)}
+            className="absolute bottom-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full bg-surface text-brand-deep shadow-md ring-1 ring-ink/5 transition active:scale-90">
+            <Plus size={17} strokeWidth={2.3} />
+          </button>
+        )}
+      </div>
+      <div className="mt-2 px-0.5">
+        <div className="truncate text-[13.5px] font-semibold leading-tight text-ink">{p.name[lang]}</div>
+        <div className="mt-1 flex items-center justify-between">
+          <span className="tnum text-[13.5px] font-bold text-brand-deep">{money(p.price)}</span>
+          {p.prepMinutes && <span className="text-[11px] text-muted">~{p.prepMinutes}m</span>}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function DishRow({ p }: { p: Product }) {
+  const { lang } = useLang();
+  const cart = useCart();
+  const toast = useToast();
+  const plainKey = itemKey(p.id, [], undefined);
+  const plainItem = cart.items.find(i => i.key === plainKey);
+  const totalInCart = cart.items.filter(i => i.productId === p.id).reduce((a, b) => a + b.qty, 0);
+
+  const inc = (e: React.MouseEvent) => {
+    e.preventDefault(); if (!p.available) return;
+    cart.add(p.id); haptic();
+    if (!plainItem) toast.show(t('added', lang));
+  };
+  const dec = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!plainItem) return;
+    cart.updateQty(plainKey, plainItem.qty - 1);
+    haptic();
+  };
+
+  return (
+    <Link to={`/product/${p.id}`} className={cn('group flex gap-3.5 py-3.5', !p.available && 'pointer-events-none opacity-50')}>
+      <div className="min-w-0 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <h3 className="font-sans text-[15.5px] font-semibold leading-snug text-ink">{p.name[lang]}</h3>
+            {p.tags.includes('recomendado') && <span className="rounded bg-brand-sun/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-deep">{t('recommended', lang)}</span>}
+            {p.tags.includes('vegano') && <Leaf size={13} className="text-brand-leaf" aria-label="veggie" />}
+          </div>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">{p.description[lang]}</p>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-1.5">
+            <span className="tnum text-[15px] font-bold text-ink">{money(p.price)}</span>
+            <span className="text-[11.5px] text-muted">/ {p.unit[lang]}</span>
+            {!p.available && <span className="text-[11.5px] font-semibold text-brand-red">· {t('outOfStock', lang)}</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="relative shrink-0 self-center">
+        <Img src={p.photo} alt={p.name[lang]} className="h-[96px] w-[96px] rounded-2xl ring-1 ring-ink/5" imgClassName="group-hover:scale-105" />
+        {plainItem ? (
+          <div onClick={e => e.preventDefault()}
+            className="absolute -bottom-1.5 -right-1 flex items-center gap-1 rounded-full bg-brand-deep px-1.5 py-1 text-surface shadow-lg ring-2 ring-surface">
+            <button onClick={dec} aria-label="−" className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15 active:scale-90"><Minus size={13} strokeWidth={2.5} /></button>
+            <span className="tnum min-w-[14px] text-center text-[12px] font-bold">{plainItem.qty}</span>
+            <button onClick={inc} aria-label="+" className="grid h-6 w-6 place-items-center rounded-full hover:bg-white/15 active:scale-90"><Plus size={13} strokeWidth={2.5} /></button>
+          </div>
+        ) : (
+          <button onClick={inc} aria-label={t('addToCart', lang)}
+            className={cn('absolute -bottom-1.5 -right-1 grid h-8 min-w-8 place-items-center rounded-full px-1.5 shadow-lg ring-2 ring-surface transition active:scale-90',
+              totalInCart > 0 ? 'bg-brand-deep text-surface' : 'bg-surface text-brand-deep')}>
+            {totalInCart > 0 ? <span className="tnum text-[12px] font-bold">{totalInCart}</span> : <Plus size={17} strokeWidth={2.3} />}
+          </button>
+        )}
+      </div>
+    </Link>
   );
 }
