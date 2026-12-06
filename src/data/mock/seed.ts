@@ -149,13 +149,13 @@ export const seedEvents: HotelEvent[] = [
     location: l('Mirador', 'Lookout', 'Mirante') },
 ];
 
-export const seedRooms: Room[] = Array.from({ length: 15 }, (_, i) => {
+export const seedRooms: Room[] = Array.from({ length: 25 }, (_, i) => {
   const n = i + 1;
-  const type = (n <= 8 ? 'doble' : n <= 12 ? 'triple' : 'suite') as Room['type'];
+  const type = (n <= 10 ? 'doble' : n <= 17 ? 'triple' : n <= 22 ? 'familiar' : 'suite') as Room['type'];
   return {
     id: `room_${n}`,
     number: String(n),
-    floor: n <= 5 ? 1 : n <= 10 ? 2 : 3,
+    floor: n <= 10 ? 1 : n <= 18 ? 2 : 3,
     type,
     capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : 4,
     qrToken: `tok_${n}`,
