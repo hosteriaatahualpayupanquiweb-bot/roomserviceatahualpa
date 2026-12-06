@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { repo } from '../../data/storage/repository';
-import { makeQRDataURL } from '../../lib/qr';
 import { Button, Card, Input, Select, Modal } from '../../shared/ui';
 import type { Room, Guest, Stay } from '../../shared/types';
 
@@ -10,8 +9,6 @@ export function AdminRooms() {
   const [stays, setStays] = useState<Stay[]>([]);
   const [editing, setEditing] = useState<Room | null>(null);
   const [checkinRoom, setCheckinRoom] = useState<Room | null>(null);
-  const [qrUrl, setQrUrl] = useState<string | null>(null);
-  const [qrRoom, setQrRoom] = useState<Room | null>(null);
 
   const reload = () => { setRooms(repo.getRooms()); setGuests(repo.getGuests()); setStays(repo.getStays()); };
   useEffect(reload, []);
@@ -51,18 +48,6 @@ export function AdminRooms() {
     reload();
   };
 
-  const generateQR = async (r: Room) => {
-    const url = `${window.location.origin}/r/${r.number}?t=${r.qrToken}`;
-    const data = await makeQRDataURL(url);
-    setQrUrl(data); setQrRoom(r);
-  };
-
-  const downloadQR = () => {
-    if (!qrUrl || !qrRoom) return;
-    const a = document.createElement('a');
-    a.href = qrUrl; a.download = `qr-habitacion-${qrRoom.number}.png`; a.click();
-  };
-
   const newGuestQuick = (name: string, whatsapp: string) => {
     const g: Guest = { id: 'g_' + Date.now(), fullName: name, whatsapp, language: 'es', createdAt: new Date().toISOString() };
     repo.saveGuests([...guests, g]); reload(); return g.id;
@@ -72,7 +57,7 @@ export function AdminRooms() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="font-serif text-2xl text-brand-deep">Habitaciones</h1>
-        <Button onClick={() => setEditing({ id: 'room_' + Date.now(), number: '', type: 'doble', capacity: 2, qrToken: 'tok_' + Math.random().toString(36).slice(2,8), active: true, status: 'free' } as Room)}>+ Nueva</Button>
+        <Button onClick={() => setEditing({ id: 'room_' + Date.now(), number: '', type: 'doble', capacity: 2, active: true, status: 'free' } as Room)}>+ Nueva</Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -92,7 +77,6 @@ export function AdminRooms() {
               <div className="flex gap-2 flex-wrap">
                 {r.status === 'free' && <Button variant="secondary" onClick={() => setCheckinRoom(r)}>Check-in</Button>}
                 {r.status === 'occupied' && <Button variant="ghost" onClick={() => doCheckout(r.id)}>Check-out</Button>}
-                <Button variant="ghost" onClick={() => generateQR(r)}>QR</Button>
                 <Button variant="ghost" onClick={() => setEditing(r)}>Editar</Button>
                 <Button variant="danger" onClick={() => removeRoom(r.id)}>✕</Button>
               </div>
@@ -107,16 +91,6 @@ export function AdminRooms() {
 
       <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} title="Check-in">
         {checkinRoom && <CheckinForm room={checkinRoom} guests={guests} onNewGuest={newGuestQuick} onCheckin={doCheckin} onCancel={() => setCheckinRoom(null)} />}
-      </Modal>
-
-      <Modal open={!!qrUrl} onClose={() => { setQrUrl(null); setQrRoom(null); }} title={`QR Habitación ${qrRoom?.number}`}>
-        {qrUrl && (
-          <div className="text-center space-y-3">
-            <img src={qrUrl} alt="QR" className="mx-auto" />
-            <p className="text-xs text-muted">{window.location.origin}/r/{qrRoom?.number}?t={qrRoom?.qrToken}</p>
-            <Button onClick={downloadQR}>Descargar PNG</Button>
-          </div>
-        )}
       </Modal>
     </div>
   );

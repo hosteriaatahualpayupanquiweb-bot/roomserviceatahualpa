@@ -158,7 +158,6 @@ export const seedRooms: Room[] = Array.from({ length: 25 }, (_, i) => {
     floor: n <= 10 ? 1 : n <= 18 ? 2 : 3,
     type,
     capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : 4,
-    qrToken: `tok_${n}`,
     active: true,
     status: 'free' as const,
   };

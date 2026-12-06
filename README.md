@@ -1,6 +1,6 @@
 # Hostería Atahualpa Yupanqui — Room Service Web App
 
-Webapp mobile-first para pedir room service escaneando un QR en cada habitación. El pedido se envía por WhatsApp al restaurante "Perdido en las Cerrazones" con el detalle y el número de habitación.
+Webapp mobile-first para pedir room service desde la habitación. El huésped elige su número de habitación (o usa un enlace directo tipo `/r/12`) y el pedido se envía por WhatsApp al restaurante "Perdido en las Cerrazones" con el detalle.
 
 ## Ejecutar en desarrollo
 
@@ -11,8 +11,8 @@ npm run dev
 
 Abrir http://localhost:5173
 
-- Huésped: escanear QR o ir a `/r/1?t=<token>` (ver admin para generar QR).
-- Admin: `/admin/login` (demo: `admin123`).
+- Huésped: abrir la web y elegir habitación, o ir directo a `/r/12`.
+- Admin: `/admin/login` (usuario `admin`, clave `123456`).
 
 ## Build
 

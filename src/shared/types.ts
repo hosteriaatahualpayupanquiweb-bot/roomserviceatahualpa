@@ -8,7 +8,6 @@ export type Room = {
   floor?: number;
   type: 'simple' | 'doble' | 'triple' | 'familiar' | 'suite';
   capacity: number;
-  qrToken: string;
   active: boolean;
   status: RoomStatus;
   notes?: string;

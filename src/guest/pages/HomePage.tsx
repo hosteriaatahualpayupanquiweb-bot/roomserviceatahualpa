@@ -38,8 +38,6 @@ export function HomePage() {
     if (!room) { setStatus(cart.roomNumber ? 'ok' : 'noroom'); return; }
     const r = repo.getRooms().find(x => x.number === room);
     if (!r || !r.active) { setStatus('invalid'); return; }
-    const token = new URLSearchParams(window.location.search).get('t');
-    if (token && token !== r.qrToken) { setStatus('invalid'); return; }
     const stay = repo.getStays().find(s => s.roomId === r.id && s.status === 'active');
     let gName = '';
     if (stay) {
