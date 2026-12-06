@@ -23,6 +23,6 @@ npm run preview
 
 ## Notas
 
-- Sin base de datos en este MVP: datos en `localStorage` con seed inicial.
-- Arquitectura con repository pattern para migrar fácilmente a Supabase.
+- Datos compartidos en Supabase (tabla `app_collections`) cuando el build incluye `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`; sin esas variables la app funciona con `localStorage`.
+- Catálogo oficial según la carta de "Perdido en las Cerrazones": 2 categorías (Room Service, Bebidas) y 22 productos. Semilla en `src/data/mock/seed.ts`; el resto se edita desde el admin y vive en la base de datos.
 - Paleta y menú basados en la carta física de la hostería.

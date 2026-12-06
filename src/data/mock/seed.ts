@@ -4,11 +4,8 @@ type L = Record<Lang, string>;
 const l = (es: string, en: string, pt: string): L => ({ es, en, pt });
 
 export const seedCategories: Category[] = [
-  { id: 'cat_picar', name: l('Para picar', 'To share', 'Petiscos'), description: l('Clásicos del norte y algo para compartir', 'Northern classics and plates to share', 'Clássicos do norte para compartilhar'), image: '/img/menu/empanadas.jpg', sort: 1, availableFrom: '07:00', availableTo: '01:00', active: true },
-  { id: 'cat_sand', name: l('Sándwiches', 'Sandwiches', 'Sanduíches'), description: l('En pan casero, recién armados', 'On house-made bread, made to order', 'No pão caseiro, feitos na hora'), image: '/img/menu/sandwich-lomo.jpg', sort: 2, availableFrom: '07:00', availableTo: '01:00', active: true },
-  { id: 'cat_hamb', name: l('Hamburguesas', 'Burgers', 'Hambúrgueres'), description: l('Medallones propios, con papas', 'Our own patties, served with fries', 'Carne própria, com batatas'), image: '/img/menu/hamburguesa-gourmet.jpg', sort: 3, availableFrom: '11:00', availableTo: '01:00', active: true },
-  { id: 'cat_pizz', name: l('Pizzetas', 'Pizzettas', 'Pizzetas'), description: l('Masa de molde, 4 porciones', 'Pan-style dough, 4 slices', 'Massa de forma, 4 pedaços'), image: '/img/menu/pizzeta-especial.jpg', sort: 4, availableFrom: '11:00', availableTo: '01:00', active: true },
-  { id: 'cat_beb', name: l('Bebidas', 'Drinks', 'Bebidas'), description: l('Bien frías, directo a tu habitación', 'Ice-cold, straight to your room', 'Bem geladas, direto ao quarto'), image: '/img/menu/cerveza.jpg', sort: 5, availableFrom: '07:00', availableTo: '01:00', active: true },
+  { id: 'cat_roomservice', name: l('Room Service', 'Room Service', 'Room Service'), description: l('La carta de Perdido en las Cerrazones, directa a tu habitación', 'The menu of Perdido en las Cerrazones, straight to your room', 'O menu do Perdido en las Cerrazones, direto ao seu quarto'), image: '/img/menu/empanadas.jpg', sort: 1, availableFrom: '07:00', availableTo: '01:00', active: true },
+  { id: 'cat_beb', name: l('Bebidas', 'Drinks', 'Bebidas'), description: l('Bien frías, directo a tu habitación', 'Ice-cold, straight to your room', 'Bem geladas, direto ao quarto'), image: '/img/menu/cerveza.jpg', sort: 2, availableFrom: '07:00', availableTo: '01:00', active: true },
 ];
 
 const U = {
@@ -19,72 +16,69 @@ const U = {
 };
 
 export const seedProducts: Product[] = [
-  // Para picar
-  p('prod_emp_carne', 'cat_picar', l('Empanada de carne', 'Beef empanada', 'Empanada de carne'),
-    l('Tucumana, cortada a cuchillo, con repulgue a mano. Horneada.', 'Tucumán-style, knife-cut beef, hand-crimped and baked.', 'Estilo tucumano, carne cortada na faca, assada.'),
+  // Room Service — para picar
+  p('prod_emp_carne', 'cat_roomservice', l('Empanadas de Carne y Pollo', 'Beef & Chicken Empanadas', 'Empanadas de Carne e Frango'),
+    l('De carne y de pollo, cortadas a cuchillo, con repulgue a mano. Horneadas.', 'Beef and chicken, knife-cut, hand-crimped and baked.', 'De carne e frango, cortadas na faca, assadas.'),
     1600, U.unidad, ['recomendado'], ['gluten', 'huevo'], [], 1, '/img/menu/empanadas.jpg', true, 20),
-  p('prod_emp_pollo', 'cat_picar', l('Empanada de pollo', 'Chicken empanada', 'Empanada de frango'),
-    l('Pollo desmenuzado, cebolla de verdeo y un toque de pimentón.', 'Pulled chicken, spring onion and a hint of paprika.', 'Frango desfiado, cebolinha e páprica.'),
-    1600, U.unidad, [], ['gluten', 'huevo'], [], 2, '/img/menu/empanadas.jpg', false, 20),
-  p('prod_canastitas', 'cat_picar', l('Canastitas de choclo', 'Sweetcorn tartlets', 'Cestinhas de milho'),
+  p('prod_canastitas', 'cat_roomservice', l('Canastitas de Choclo', 'Sweetcorn Tartlets', 'Cestinhas de Choclo'),
     l('Hojaldre crocante relleno de humita cremosa y queso gratinado.', 'Crisp puff pastry filled with creamy humita and melted cheese.', 'Massa folhada com recheio cremoso de milho e queijo.'),
-    1600, U.unidad, ['recomendado'], ['gluten', 'lacteos'], [], 3, '/img/menu/canastitas-choclo.jpg', false, 20),
-  p('prod_rabas', 'cat_picar', l('Rabas', 'Fried calamari', 'Lula à dorê'),
+    1600, U.unidad, ['recomendado'], ['gluten', 'lacteos'], [], 2, '/img/menu/canastitas-choclo.jpg', false, 20),
+  p('prod_rabas', 'cat_roomservice', l('Rabas', 'Fried calamari', 'Lula à dorê'),
     l('Anillos de calamar rebozados, limón y alioli de la casa.', 'Battered squid rings with lemon and house aioli.', 'Anéis de lula empanados, limão e aioli.'),
-    18000, U.compartir, [], ['gluten', 'mariscos', 'huevo'], [], 4, '/img/menu/rabas.jpg', false, 25),
-  p('prod_picada', 'cat_picar', l('Picada de fiambres', 'Charcuterie board', 'Tábua de frios'),
+    18000, U.compartir, [], ['gluten', 'mariscos', 'huevo'], [], 9, '/img/menu/rabas.jpg', false, 25),
+  p('prod_picada', 'cat_roomservice', l('Picada de Fiambres', 'Charcuterie Board', 'Tábua de Fiambres'),
     l('Selección de fiambres y quesos regionales, aceitunas y pan.', 'Cured meats, regional cheeses, olives and bread.', 'Frios, queijos regionais, azeitonas e pão.'),
-    22000, U.compartir, ['recomendado'], ['lacteos', 'gluten'], [], 5, '/img/menu/picada.jpg', true, 15),
-  p('prod_volcan', 'cat_picar', l('Volcán de papas', 'Loaded fries', 'Vulcão de batatas'),
+    22000, U.compartir, ['recomendado'], ['lacteos', 'gluten'], [], 10, '/img/menu/picada.jpg', true, 15),
+  p('prod_volcan', 'cat_roomservice', l('Volcán de Papas', 'Loaded Fries', 'Vulcão de Batatas'),
     l('Papas fritas bañadas en cheddar, panceta crocante y verdeo.', 'Fries topped with cheddar, crispy bacon and spring onion.', 'Batatas com cheddar, bacon crocante e cebolinha.'),
-    9000, U.compartir, [], ['lacteos'], [mSinPanceta()], 6, '/img/menu/volcan-papas.jpg', false, 20),
+    9000, U.compartir, [], ['lacteos'], [mSinPanceta()], 11, '/img/menu/volcan-papas.jpg', false, 20),
 
   // Sándwiches
-  p('prod_sand_miga', 'cat_sand', l('Sándwich de miga', 'Crustless ham & cheese', 'Sanduíche de miga'),
+  p('prod_sand_miga', 'cat_roomservice', l('Sándwich de Miga de Jamón y Queso', 'Ham & Cheese Crustless Sandwich', 'Sanduíche de Miga de Presunto e Queijo'),
     l('Jamón cocido y queso en pan de miga fino. Triples.', 'Ham and cheese on thin crustless bread.', 'Presunto e queijo no pão de forma fino.'),
-    7500, U.unidad, [], ['gluten', 'lacteos'], [], 1, '/img/menu/sandwich-miga.jpg', false, 10),
-  p('prod_sand_ternera', 'cat_sand', l('Sándwich de ternera', 'Veal & cheese sandwich', 'Sanduíche de vitela'),
+    7500, U.unidad, [], ['gluten', 'lacteos'], [], 3, '/img/menu/sandwich-miga.jpg', false, 10),
+  p('prod_sand_ternera', 'cat_roomservice', l('Sándwich de Ternera y Queso', 'Veal & Cheese Sandwich', 'Sanduíche de Vitela e Queijo'),
     l('Ternera braseada y queso derretido en pan casero.', 'Braised veal with melted cheese on house bread.', 'Vitela braseada e queijo no pão caseiro.'),
-    9000, U.unidad, [], ['gluten', 'lacteos'], modCarne(), 2, '/img/menu/sandwich-ternera.jpg', false, 20),
-  p('prod_sand_bondiola', 'cat_sand', l('Sándwich de bondiola', 'Pulled pork sandwich', 'Sanduíche de copa lombo'),
+    9000, U.unidad, [], ['gluten', 'lacteos'], modCarne(), 4, '/img/menu/sandwich-ternera.jpg', false, 20),
+  p('prod_sand_bondiola', 'cat_roomservice', l('Sándwich de Bondiola', 'Pulled Pork Sandwich', 'Sanduíche de Bondiola'),
     l('Bondiola, verduras salteadas, queso y huevo a la plancha.', 'Pork shoulder, sautéed vegetables, cheese and fried egg.', 'Copa lombo, legumes salteados, queijo e ovo.'),
-    9500, U.unidad, ['recomendado'], ['gluten', 'lacteos', 'huevo'], modCarne(), 3, '/img/menu/sandwich-bondiola.jpg', true, 20),
-  p('prod_sand_lomo', 'cat_sand', l('Sándwich de lomo', 'Steak sandwich', 'Sanduíche de filé'),
+    9500, U.unidad, ['recomendado'], ['gluten', 'lacteos', 'huevo'], modCarne(), 5, '/img/menu/sandwich-bondiola.jpg', true, 20),
+  p('prod_sand_lomo', 'cat_roomservice', l('Sándwich de Lomo', 'Steak Sandwich', 'Sanduíche de Lomo'),
     l('Lomo a la plancha, rúcula, queso y tomate.', 'Grilled tenderloin, arugula, cheese and tomato.', 'Filé grelhado, rúcula, queijo e tomate.'),
-    10000, U.unidad, ['recomendado'], ['gluten', 'lacteos'], modCarne(), 4, '/img/menu/sandwich-lomo.jpg', true, 20),
+    10000, U.unidad, ['recomendado'], ['gluten', 'lacteos'], modCarne(), 6, '/img/menu/sandwich-lomo.jpg', true, 20),
 
   // Hamburguesas
-  p('prod_hamb_gourmet', 'cat_hamb', l('Hamburguesa gourmet', 'Signature burger', 'Hambúrguer gourmet'),
+  p('prod_hamb_gourmet', 'cat_roomservice', l('Hamburguesas Gourmet', 'Gourmet Burgers', 'Hambúrgueres Gourmet'),
     l('Doble medallón, cheddar, panceta, lechuga, tomate y salsa de la casa.', 'Double patty, cheddar, bacon, lettuce, tomato and house sauce.', 'Duplo, cheddar, bacon, alface, tomate e molho da casa.'),
-    10000, U.unidad, ['recomendado'], ['gluten', 'lacteos', 'huevo'], modCarne(), 1, '/img/menu/hamburguesa-gourmet.jpg', true, 25),
-  p('prod_hamb_veggie', 'cat_hamb', l('Hamburguesa veggie', 'Veggie burger', 'Hambúrguer vegetariano'),
+    10000, U.unidad, ['recomendado'], ['gluten', 'lacteos', 'huevo'], modCarne(), 7, '/img/menu/hamburguesa-gourmet.jpg', true, 25),
+  p('prod_hamb_veggie', 'cat_roomservice', l('Hamburguesas Veggie', 'Veggie Burgers', 'Hambúrgueres Veggie'),
     l('Medallón de legumbres y quinoa, palta, tomate y hojas verdes.', 'Legume & quinoa patty, avocado, tomato and greens.', 'Hambúrguer de grãos e quinoa, abacate e folhas.'),
-    8500, U.unidad, ['vegano'], ['gluten'], modCarne(), 2, '/img/menu/hamburguesa-veggie.jpg', false, 25),
+    8500, U.unidad, ['vegano'], ['gluten'], modCarne(), 8, '/img/menu/hamburguesa-veggie.jpg', false, 25),
 
   // Pizzetas
-  p('prod_pizz_comun', 'cat_pizz', l('Pizzeta común', 'Classic pizzetta', 'Pizzeta tradicional'),
+  p('prod_pizz_comun', 'cat_roomservice', l('Pizzeta Común', 'Classic Pizzetta', 'Pizzeta Comum'),
     l('Salsa de tomate, mozzarella y orégano.', 'Tomato sauce, mozzarella and oregano.', 'Molho de tomate, muçarela e orégano.'),
-    7000, U.p4, [], ['gluten', 'lacteos'], modPizza(), 1, '/img/menu/pizzeta-comun.jpg', false, 20),
-  p('prod_pizz_especial', 'cat_pizz', l('Pizzeta especial', 'Special pizzetta', 'Pizzeta especial'),
+    7000, U.p4, [], ['gluten', 'lacteos'], modPizza(), 12, '/img/menu/pizzeta-comun.jpg', false, 20),
+  p('prod_pizz_especial', 'cat_roomservice', l('Pizzeta Especial', 'Special Pizzetta', 'Pizzeta Especial'),
     l('Mozzarella, jamón, morrones asados y aceitunas.', 'Mozzarella, ham, roasted peppers and olives.', 'Muçarela, presunto, pimentões e azeitonas.'),
-    7500, U.p4, [], ['gluten', 'lacteos'], modPizza(), 2, '/img/menu/pizzeta-especial.jpg', false, 20),
-  p('prod_pizz_fugazzeta', 'cat_pizz', l('Pizzeta fugazzeta', 'Fugazzeta', 'Fugazzeta'),
+    7500, U.p4, [], ['gluten', 'lacteos'], modPizza(), 13, '/img/menu/pizzeta-especial.jpg', false, 20),
+  p('prod_pizz_fugazzeta', 'cat_roomservice', l('Pizzeta Fugazzeta', 'Fugazzeta', 'Pizzeta Fugazzeta'),
     l('Mucha mozzarella y cebolla dorada. Un clásico porteño.', 'Loads of mozzarella and golden onion. A Buenos Aires classic.', 'Muita muçarela e cebola dourada.'),
-    7500, U.p4, [], ['gluten', 'lacteos'], modPizza(), 3, '/img/menu/pizzeta-fugazzeta.jpg', false, 20),
-  p('prod_pizz_ternera', 'cat_pizz', l('Pizzeta de ternera', 'Veal pizzetta', 'Pizzeta de vitela'),
+    7500, U.p4, [], ['gluten', 'lacteos'], modPizza(), 14, '/img/menu/pizzeta-fugazzeta.jpg', false, 20),
+  p('prod_pizz_ternera', 'cat_roomservice', l('Pizzeta de Ternera', 'Veal Pizzetta', 'Pizzeta de Vitela'),
     l('Ternera desmechada, mozzarella y salsa criolla.', 'Shredded veal, mozzarella and criolla salsa.', 'Vitela desfiada, muçarela e molho crioulo.'),
-    9000, U.p4, [], ['gluten', 'lacteos'], modPizza(), 4, '/img/menu/pizzeta-ternera.jpg', false, 20),
-  p('prod_pizz_rucula', 'cat_pizz', l('Rúcula y jamón crudo', 'Arugula & prosciutto', 'Rúcula e presunto cru'),
+    9000, U.p4, [], ['gluten', 'lacteos'], modPizza(), 15, '/img/menu/pizzeta-ternera.jpg', false, 20),
+  p('prod_pizz_rucula', 'cat_roomservice', l('Pizzeta de Rúcula y Jamón Crudo', 'Arugula & Prosciutto Pizzetta', 'Pizzeta de Rúcula e Presunto Cru'),
     l('Mozzarella, jamón crudo, rúcula fresca y lascas de parmesano.', 'Mozzarella, prosciutto, fresh arugula and parmesan.', 'Muçarela, presunto cru, rúcula e parmesão.'),
-    9000, U.p4, ['recomendado'], ['gluten', 'lacteos'], modPizza(), 5, '/img/menu/pizzeta-rucula.jpg', true, 20),
+    9000, U.p4, ['recomendado'], ['gluten', 'lacteos'], modPizza(), 16, '/img/menu/pizzeta-rucula.jpg', true, 20),
 
   // Bebidas
   p('prod_cerveza', 'cat_beb', l('Cerveza Corona', 'Corona beer', 'Cerveja Corona'), l('Porrón con lima.', 'Bottle, served with lime.', 'Long neck com limão.'), 6000, l('330 ml', '330 ml', '330 ml'), [], ['gluten'], bebMod(), 1, '/img/menu/cerveza.jpg', false, 5),
-  p('prod_agua', 'cat_beb', l('Agua mineral', 'Mineral water', 'Água mineral'), l('Con o sin gas.', 'Still or sparkling.', 'Com ou sem gás.'), 2800, l('500 ml', '500 ml', '500 ml'), [], [], bebMod(), 2, '/img/menu/agua.jpg', false, 5),
-  p('prod_agua_sab', 'cat_beb', l('Agua saborizada', 'Flavoured water', 'Água saborizada'), l('Pomelo, limón o manzana.', 'Grapefruit, lemon or apple.', 'Toranja, limão ou maçã.'), 3500, l('500 ml', '500 ml', '500 ml'), [], [], bebMod(), 3, '/img/menu/agua-saborizada.jpg', false, 5),
-  p('prod_coca', 'cat_beb', l('Línea Coca-Cola', 'Coca-Cola range', 'Linha Coca-Cola'), l('Coca-Cola, Sprite o Fanta.', 'Coca-Cola, Sprite or Fanta.', 'Coca-Cola, Sprite ou Fanta.'), 3100, l('375 ml', '375 ml', '375 ml'), [], [], bebMod(), 4, '/img/menu/coca.jpg', false, 5),
-  p('prod_pepsi', 'cat_beb', l('Línea Pepsi', 'Pepsi range', 'Linha Pepsi'), l('Pepsi, 7Up o Mirinda.', 'Pepsi, 7Up or Mirinda.', 'Pepsi, 7Up ou Mirinda.'), 3100, l('375 ml', '375 ml', '375 ml'), [], [], bebMod(), 5, '/img/menu/pepsi.jpg', false, 5),
-  p('prod_tonica', 'cat_beb', l('Agua tónica', 'Tonic water', 'Água tônica'), l('Ideal para acompañar con hielo y limón.', 'Great over ice with lemon.', 'Ótima com gelo e limão.'), 3100, l('350 ml', '350 ml', '350 ml'), [], [], bebMod(), 6, '/img/menu/tonica.jpg', false, 5),
+  p('prod_agua', 'cat_beb', l('Agua con o sin gas', 'Still or Sparkling Water', 'Água com ou sem gás'), l('Con o sin gas.', 'Still or sparkling.', 'Com ou sem gás.'), 2800, l('500 ml', '500 ml', '500 ml'), [], [], bebMod(), 2, '/img/menu/agua.jpg', false, 5),
+  p('prod_agua_sab', 'cat_beb', l('Agua Saborizada', 'Flavoured Water', 'Água Saborizada'), l('Pomelo, limón o manzana.', 'Grapefruit, lemon or apple.', 'Toranja, limão ou maçã.'), 3500, l('500 ml', '500 ml', '500 ml'), [], [], bebMod(), 3, '/img/menu/agua-saborizada.jpg', false, 5),
+  p('prod_coca', 'cat_beb', l('Gaseosas Línea Coca-Cola', 'Coca-Cola Soft Drinks', 'Refrigerantes Linha Coca-Cola'), l('Coca-Cola, Sprite o Fanta.', 'Coca-Cola, Sprite or Fanta.', 'Coca-Cola, Sprite ou Fanta.'), 3100, l('375 ml', '375 ml', '375 ml'), [], [], bebMod(), 4, '/img/menu/coca.jpg', false, 5),
+  p('prod_pepsi', 'cat_beb', l('Gaseosas Línea Pepsi', 'Pepsi Soft Drinks', 'Refrigerantes Linha Pepsi'), l('Pepsi, 7Up o Mirinda.', 'Pepsi, 7Up or Mirinda.', 'Pepsi, 7Up ou Mirinda.'), 3100, l('375 ml', '375 ml', '375 ml'), [], [], bebMod(), 5, '/img/menu/pepsi.jpg', false, 5),
+  p('prod_tonica', 'cat_beb', l('Agua Tónica', 'Tonic Water', 'Água Tônica'), l('Ideal para acompañar con hielo y limón.', 'Great over ice with lemon.', 'Ótima com gelo e limão.'), 3100, l('350 ml', '350 ml', '350 ml'), [], [], bebMod(), 6, '/img/menu/tonica.jpg', false, 5),
 ];
 
 function p(
@@ -164,7 +158,7 @@ export const seedRooms: Room[] = Array.from({ length: 15 }, (_, i) => {
     floor: n <= 5 ? 1 : n <= 10 ? 2 : 3,
     type,
     capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : 4,
-    qrToken: `tok_${n}_${Math.random().toString(36).slice(2, 8)}`,
+    qrToken: `tok_${n}`,
     active: true,
     status: 'free' as const,
   };

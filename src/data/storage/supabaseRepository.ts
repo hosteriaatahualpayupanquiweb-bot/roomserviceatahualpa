@@ -22,8 +22,12 @@ function norm(v: unknown): string {
  */
 export class SupabaseRepository implements Repository {
   private dirty = new Set<string>();
+  private remoteKeys = new Set<string>();
   private timer: number | undefined;
   private retries = 0;
+
+  /** True when the DB already stores a row for this collection. */
+  hasRemoteKey(k: string) { return this.remoteKeys.has(k); }
 
   constructor() {
     if (!isSupabaseEnabled) return;
@@ -110,11 +114,13 @@ export class SupabaseRepository implements Repository {
     if (error) { console.warn('[supabase] no se pudo leer la BD:', error.message); return; }
     if (!data || data.length === 0) {
       // DB vacia: subir todo lo local para inicializarla.
+      this.remoteKeys = new Set();
       for (const k of COLLECTIONS) if (localStorage.getItem(keyName(k)) !== null) this.dirty.add(k);
       await this.flushNow();
       return;
     }
     const remoteKeys = new Set(data.map(r => r.key as string));
+    this.remoteKeys = remoteKeys;
     for (const row of data) {
       if (this.dirty.has(row.key as string)) continue; // no pisar escrituras locales aun no subidas
       writeLocal(row.key as string, row.data);
