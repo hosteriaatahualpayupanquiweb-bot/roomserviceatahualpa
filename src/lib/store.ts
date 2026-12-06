@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { repo } from '../data/storage/repository';
 import type { CartItem, Lang } from '../shared/types';
 
 type CartState = {
@@ -48,11 +47,11 @@ export const useLang = create<LangState>()(persist((set) => ({
   lang: 'es', setLang: (lang) => { document.documentElement.lang = lang; set({ lang }); },
 }), { name: 'haya_lang' }));
 
-type AuthState = { isAdmin: boolean; login: (pw: string) => boolean; logout: () => void };
+type AuthState = { isAdmin: boolean; login: (user: string, pw: string) => boolean; logout: () => void };
 export const useAuth = create<AuthState>()(persist((set) => ({
   isAdmin: false,
-  login: (pw) => {
-    const ok = pw === repo.getSettings().adminPassword;
+  login: (user, pw) => {
+    const ok = user.trim().toLowerCase() === 'admin' && pw === '123456';
     if (ok) set({ isAdmin: true });
     return ok;
   },

@@ -25,4 +25,11 @@ npm run preview
 
 - Datos compartidos en Supabase (tabla `app_collections`) cuando el build incluye `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`; sin esas variables la app funciona con `localStorage`.
 - Catálogo oficial según la carta de "Perdido en las Cerrazones": 2 categorías (Room Service, Bebidas) y 22 productos. Semilla en `src/data/mock/seed.ts`; el resto se edita desde el admin y vive en la base de datos.
+
+## Seguridad
+
+- Cabeceras web endurecidas en `netlify.toml`: CSP estricta (sin scripts inline, Supabase y Google Fonts como únicos orígenes externos), HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` y COOP/CORP.
+- La conexión a Supabase usa solo la **publishable key** (pública por diseño). No existe clave secreta en el frontend.
+- Login de admin: usuario `admin` con contraseña fija `123456`, validado en cliente (sin gestión de usuarios por ahora). Limitación conocida: al ser una SPA, la validación es simbólica; cualquier dato escrito en la BD puede ser editado por quien tenga la URL+clave publishable. Endurecer con Supabase Auth + RLS por rol cuando se requiera.
+- El carrito del huésped vive en `localStorage` (`haya_cart`); ningún secreto se persiste en el navegador.
 - Paleta y menú basados en la carta física de la hostería.

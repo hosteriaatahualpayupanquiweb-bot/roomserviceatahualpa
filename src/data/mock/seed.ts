@@ -182,7 +182,7 @@ export const seedSettings: Settings = {
     en: 'Prices in Argentine pesos, VAT included. Estimated delivery 20–40 min. Restaurant "Perdido en las Cerrazones" · Paysandú 2400, Tafí Viejo, Tucumán.',
     pt: 'Preços em pesos argentinos, IVA incluso. Entrega estimada 20–40 min. Restaurante "Perdido en las Cerrazones" · Paysandú 2400, Tafí Viejo, Tucumán.',
   },
-  adminPassword: 'admin123',
+  adminPassword: '123456',
   restaurantExt: '201',
   receptionExt: '9',
   wifiName: 'AtahualpaYupanqui',
