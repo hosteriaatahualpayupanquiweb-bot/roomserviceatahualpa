@@ -5,6 +5,8 @@ import {
   useEstadias, useGuardarHabitacion, useHabitaciones, useHuespedes,
 } from '../../data/consultas';
 import { AvisoError, Button, Card, Cargando, Input, Select, Modal, cn } from '../../shared/ui';
+import { whatsappUrl } from '../../lib/whatsapp';
+import { WhatsAppIcon } from '../../guest/components';
 import type { Room, Guest, RoomStatus } from '../../shared/types';
 
 const STATUS_META: Record<RoomStatus, { label: string; badge: string; bar: string }> = {
@@ -131,7 +133,19 @@ export function AdminRooms() {
                         <Users size={14} className="text-brand-deep shrink-0" />
                         <span className="truncate">{guest.fullName}</span>
                       </div>
-                      <div className="text-xs text-muted mt-0.5 pl-5">{guest.whatsapp}</div>
+                      <div className="flex items-center justify-between gap-2 mt-1 pl-5">
+                        <span className="text-xs text-muted">{guest.whatsapp || 'Sin WhatsApp'}</span>
+                        {guest.whatsapp && (
+                          <a
+                            href={whatsappUrl(guest.whatsapp, `Hola ${guest.fullName}, te escribimos desde la Hostería Atahualpa Yupanqui (Habitación ${r.number}).`)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#1F6F43] px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-[#195C37] transition"
+                          >
+                            <WhatsAppIcon size={11} /> WhatsApp
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <div className="rounded-xl border border-dashed border-line px-3.5 py-2.5 text-xs text-muted">

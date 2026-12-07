@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useCambiarEstadoPedido, useCatalogo, useEstadias, useHabitaciones, useHuespedes, usePedidos } from '../../data/consultas';
 import { money, useNow } from '../../lib/utils';
+import { findOrderGuestWhatsapp, whatsappUrl } from '../../lib/whatsapp';
+import { WhatsAppIcon } from '../../guest/components';
 import { AvisoError, Cargando } from '../../shared/ui';
 import type { Order, OrderStatus } from '../../shared/types';
 import { cn } from '../../shared/ui';
@@ -448,6 +450,7 @@ export function AdminDashboard() {
                 {todayOrders.map(o => {
                   const meta = STATUS_META[o.status];
                   const guest = o.guestName || activeStaysByRoom.get(o.roomId)?.guestName || '—';
+                  const wa = findOrderGuestWhatsapp(o, stays, guests);
                   return (
                     <tr key={o.id} className="hover:bg-paper/40 transition">
                       <td className="tnum py-3 pr-3 font-medium text-ink">
@@ -475,14 +478,27 @@ export function AdminDashboard() {
                         </span>
                       </td>
                       <td className="py-3 text-right">
-                        {meta.next ? (
-                          <button onClick={() => advanceOrder(o, meta.next!)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-brand-deep px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-terracotta transition">
-                            <CheckCircle2 size={12} /> {meta.nextLabel}
-                          </button>
-                        ) : (
-                          <span className="text-xs text-muted">—</span>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {wa && (
+                            <a
+                              href={whatsappUrl(wa, `Hola ${guest}, te escribimos de Room Service (Hostería Atahualpa Yupanqui) por tu pedido de la Habitación ${o.roomNumber}.`)}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={`WhatsApp a ${guest}`}
+                              className="grid h-7 w-7 place-items-center rounded-lg bg-[#1F6F43]/12 text-[#1F6F43] hover:bg-[#1F6F43] hover:text-white transition"
+                            >
+                              <WhatsAppIcon size={13} />
+                            </a>
+                          )}
+                          {meta.next ? (
+                            <button onClick={() => advanceOrder(o, meta.next!)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-brand-deep px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-terracotta transition">
+                              <CheckCircle2 size={12} /> {meta.nextLabel}
+                            </button>
+                          ) : (
+                            !wa && <span className="text-xs text-muted">—</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

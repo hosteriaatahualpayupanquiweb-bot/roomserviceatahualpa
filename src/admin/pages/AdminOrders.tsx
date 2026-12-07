@@ -3,8 +3,10 @@ import {
   BedDouble, Banknote, Clock, CheckCircle2, XCircle, ChefHat,
   Truck, Receipt, Columns3, LayoutList, ArrowRight,
 } from 'lucide-react';
-import { useCambiarEstadoPedido, usePedidos } from '../../data/consultas';
+import { useCambiarEstadoPedido, useEstadias, useHuespedes, usePedidos } from '../../data/consultas';
 import { money } from '../../lib/utils';
+import { findOrderGuestWhatsapp, whatsappUrl } from '../../lib/whatsapp';
+import { WhatsAppIcon } from '../../guest/components';
 import { AvisoError, Button, Card, Cargando, Input, Modal, cn } from '../../shared/ui';
 import type { Order, OrderStatus } from '../../shared/types';
 
@@ -24,8 +26,12 @@ const ALL_STATUSES: OrderStatus[] = KANBAN_COLS;
 
 export function AdminOrders() {
   const pedidos = usePedidos();
+  const estadias = useEstadias();
+  const huespedes = useHuespedes();
   const cambiar = useCambiarEstadoPedido();
   const orders = pedidos.data ?? [];
+  const stays = estadias.data ?? [];
+  const guests = huespedes.data ?? [];
 
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
@@ -148,7 +154,10 @@ export function AdminOrders() {
                       Sin pedidos
                     </div>
                   ) : (
-                    colOrders.map(o => (
+                    colOrders.map(o => {
+                      const wa = findOrderGuestWhatsapp(o, stays, guests);
+                      const waText = `Hola ${o.guestName || 'huésped'}, te escribimos de Room Service (Hostería Atahualpa Yupanqui) por tu pedido de la Habitación ${o.roomNumber}.`;
+                      return (
                       <div
                         key={o.id}
                         draggable
@@ -203,7 +212,7 @@ export function AdminOrders() {
                         )}
 
                         {/* Actions */}
-                        {(meta.next || (o.status !== 'entregado' && o.status !== 'cancelado')) && (
+                        {(meta.next || wa || (o.status !== 'entregado' && o.status !== 'cancelado')) && (
                           <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-line">
                             {meta.next ? (
                               <button
@@ -212,7 +221,18 @@ export function AdminOrders() {
                               >
                                 {meta.nextLabel} <ArrowRight size={12} />
                               </button>
-                            ) : <span />}
+                            ) : <span className="flex-1" />}
+                            {wa && (
+                              <a
+                                href={whatsappUrl(wa, waText)}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={`WhatsApp a ${o.guestName || 'huésped'} (${wa})`}
+                                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#1F6F43]/12 text-[#1F6F43] hover:bg-[#1F6F43] hover:text-white transition"
+                              >
+                                <WhatsAppIcon size={13} />
+                              </a>
+                            )}
                             {o.status !== 'entregado' && o.status !== 'cancelado' && (
                               <button
                                 onClick={() => { setCancelOrder(o); setCancelReason(''); }}
@@ -225,7 +245,8 @@ export function AdminOrders() {
                           </div>
                         )}
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -262,6 +283,8 @@ export function AdminOrders() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filtered.map(o => {
                 const meta = STATUS_META[o.status];
+                const wa = findOrderGuestWhatsapp(o, stays, guests);
+                const waText = `Hola ${o.guestName || 'huésped'}, te escribimos de Room Service (Hostería Atahualpa Yupanqui) por tu pedido de la Habitación ${o.roomNumber}.`;
                 return (
                   <Card key={o.id} className="overflow-hidden flex flex-col justify-between">
                     <div>
@@ -287,14 +310,30 @@ export function AdminOrders() {
                         </ul>
                       </div>
                     </div>
-                    {meta.next && (
+                    {(meta.next || wa) && (
                       <div className="flex justify-between gap-2 border-t border-line bg-paper/40 px-5 py-3">
-                        <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, meta.next!)}>
-                          {meta.nextLabel} <ArrowRight size={13} />
-                        </Button>
-                        <Button variant="danger" className="!px-3 !py-1.5 !text-xs" onClick={() => { setCancelOrder(o); setCancelReason(''); }}>
-                          <XCircle size={13} /> Cancelar
-                        </Button>
+                        <div className="flex gap-2">
+                          {meta.next && (
+                            <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, meta.next!)}>
+                              {meta.nextLabel} <ArrowRight size={13} />
+                            </Button>
+                          )}
+                          {wa && (
+                            <a
+                              href={whatsappUrl(wa, waText)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F43] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#195C37] transition"
+                            >
+                              <WhatsAppIcon size={13} /> WhatsApp
+                            </a>
+                          )}
+                        </div>
+                        {meta.next && (
+                          <Button variant="danger" className="!px-3 !py-1.5 !text-xs" onClick={() => { setCancelOrder(o); setCancelReason(''); }}>
+                            <XCircle size={13} /> Cancelar
+                          </Button>
+                        )}
                       </div>
                     )}
                   </Card>

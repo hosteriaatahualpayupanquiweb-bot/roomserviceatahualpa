@@ -8,6 +8,8 @@ import {
   useHabitaciones, useHuespedes, usePedidos,
 } from '../../data/consultas';
 import { money } from '../../lib/utils';
+import { whatsappUrl } from '../../lib/whatsapp';
+import { WhatsAppIcon } from '../../guest/components';
 import { Button, Card, Input, Select, Modal, Textarea, Cargando, AvisoError, cn } from '../../shared/ui';
 import type { Guest } from '../../shared/types';
 
@@ -200,7 +202,19 @@ export function AdminGuests() {
                             <span className="text-xs text-muted">Sin estadía</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-xs text-muted hidden sm:table-cell">{g.whatsapp || '—'}</td>
+                        <td className="py-3 px-3 text-xs text-muted hidden sm:table-cell">
+                          {g.whatsapp ? (
+                            <a
+                              href={whatsappUrl(g.whatsapp, `Hola ${g.fullName}, te escribimos desde la Hostería Atahualpa Yupanqui.`)}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={e => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 font-medium text-[#1F6F43] hover:underline"
+                            >
+                              <WhatsAppIcon size={13} /> {g.whatsapp}
+                            </a>
+                          ) : '—'}
+                        </td>
                         <td className="tnum py-3 pl-3 pr-4 text-right">
                           <div className="text-xs font-bold text-brand-deep">{money(totalSpent)}</div>
                           <div className="text-[10.5px] text-muted">{guestOrders.length} ped.</div>
@@ -270,9 +284,23 @@ export function AdminGuests() {
 
                 {/* Contacto */}
                 <div className="space-y-2 rounded-2xl bg-paper/50 p-3.5 ring-1 ring-line text-xs">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-muted flex items-center gap-1.5"><Phone size={13} className="text-brand-terracotta" /> WhatsApp</span>
-                    <span className="font-semibold text-ink">{activeItem.guest.whatsapp || '—'}</span>
+                    {activeItem.guest.whatsapp ? (
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-ink">{activeItem.guest.whatsapp}</span>
+                        <a
+                          href={whatsappUrl(activeItem.guest.whatsapp, `Hola ${activeItem.guest.fullName}, te escribimos desde la Hostería Atahualpa Yupanqui.`)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#1F6F43] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#195C37] transition"
+                        >
+                          <WhatsAppIcon size={12} /> Enviar
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="font-semibold text-ink">—</span>
+                    )}
                   </div>
                   <div className="flex items-center justify-between border-t border-line pt-2">
                     <span className="text-muted flex items-center gap-1.5"><Mail size={13} className="text-brand-terracotta" /> Email</span>

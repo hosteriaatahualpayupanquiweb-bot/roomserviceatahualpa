@@ -1,4 +1,4 @@
-import type { Order } from '../shared/types';
+import type { Guest, Order, Stay } from '../shared/types';
 
 export function buildWhatsappMessage(order: Order, lang: string): string {
   const lines: string[] = [];
@@ -28,4 +28,23 @@ export function buildWhatsappMessage(order: Order, lang: string): string {
 
 export function whatsappUrl(number: string, text: string): string {
   return `https://wa.me/${number.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+}
+
+/** Finds a guest's WhatsApp number for an order via stayId, active room stay, or name. */
+export function findOrderGuestWhatsapp(order: Order, stays: Stay[], guests: Guest[]): string | undefined {
+  if (order.stayId) {
+    const st = stays.find(s => s.id === order.stayId);
+    const g = st ? guests.find(x => x.id === st.guestId) : undefined;
+    if (g?.whatsapp) return g.whatsapp;
+  }
+  const active = stays.find(s => s.roomId === order.roomId && s.status === 'activa');
+  if (active) {
+    const g = guests.find(x => x.id === active.guestId);
+    if (g?.whatsapp) return g.whatsapp;
+  }
+  if (order.guestName) {
+    const g = guests.find(x => x.fullName.trim().toLowerCase() === order.guestName!.trim().toLowerCase());
+    if (g?.whatsapp) return g.whatsapp;
+  }
+  return undefined;
 }
