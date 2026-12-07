@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, X, Plus, Minus, Leaf, Clock, ChevronRight, DoorOpen } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { itemKey, useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal } from '../../lib/utils';
@@ -25,10 +26,11 @@ export function HomePage() {
   const [q, setQ] = useState('');
   const [roomPicker, setRoomPicker] = useState(false);
 
-  const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), []);
-  const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), []);
+  const sync = useRemoteRefresh(['categories', 'products', 'settings', 'rooms', 'stays', 'guests', 'events']);
+  const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), [sync]);
+  const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), [sync]);
   const settings = repo.getSettings();
-  const rooms = useMemo(() => repo.getRooms().filter(r => r.active), []);
+  const rooms = useMemo(() => repo.getRooms().filter(r => r.active), [sync]);
 
   const [activeCat, setActiveCat] = useState(categories[0]?.id || '');
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,7 @@ export function HomePage() {
     cart.setRoom(r.id, r.number, stay?.id, gName);
     setStatus('ok');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room]);
+  }, [room, sync]);
 
   // Today's events for banner + chronological schedule
   const todayEvents = eventsForDay(repo.getEvents(), now);

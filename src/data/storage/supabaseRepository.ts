@@ -123,7 +123,10 @@ export class SupabaseRepository implements Repository {
     this.remoteKeys = remoteKeys;
     for (const row of data) {
       if (this.dirty.has(row.key as string)) continue; // no pisar escrituras locales aun no subidas
+      const prev = readLocal(row.key as string, undefined);
+      const changed = prev === undefined || norm(prev) !== norm(row.data);
       writeLocal(row.key as string, row.data);
+      if (changed) window.dispatchEvent(new CustomEvent('haya:remote', { detail: row.key }));
     }
     // Claves locales que faltan en la BD se suben.
     for (const k of COLLECTIONS) if (!remoteKeys.has(k) && localStorage.getItem(keyName(k)) !== null) this.commit(k, readLocal(k, undefined));

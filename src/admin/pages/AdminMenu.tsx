@@ -4,6 +4,7 @@ import {
   Clock, UtensilsCrossed, Eye, EyeOff, Upload, Layers,
 } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { money } from '../../lib/utils';
 import { Button, Card, Input, Select, Modal, Textarea, cn } from '../../shared/ui';
 import type { Category, Product, Modifier, Tag, Allergen, Lang } from '../../shared/types';
@@ -24,6 +25,8 @@ export function AdminMenu() {
     setProds(repo.getProducts().sort((a, b) => a.sort - b.sort));
   };
   useEffect(reload, []);
+  const sync = useRemoteRefresh(['categories', 'products', 'settings']);
+  useEffect(() => { if (sync) reload(); }, [sync]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const moveCat = (id: string, dir: -1 | 1) => {
     const sorted = [...cats].sort((a, b) => a.sort - b.sort);

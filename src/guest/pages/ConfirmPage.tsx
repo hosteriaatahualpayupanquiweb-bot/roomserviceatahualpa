@@ -2,6 +2,7 @@ import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Check, ChefHat, Truck, PackageCheck, Clock } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { buildWhatsappMessage, whatsappUrl } from '../../lib/whatsapp';
@@ -20,6 +21,7 @@ const STEPS: { key: OrderStatus; labelKey: string; icon: typeof Check }[] = [
 export function ConfirmPage() {
   const { orderId } = useParams();
   const { lang } = useLang();
+  useRemoteRefresh(['orders', 'settings']);
   const order = repo.getOrders().find(o => o.id === orderId);
   const settings = repo.getSettings();
 

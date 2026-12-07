@@ -1,6 +1,7 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { Trash2, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, lineTotal, money, serviceFeeFor } from '../../lib/utils';
@@ -11,6 +12,7 @@ export function CartPage() {
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
+  useRemoteRefresh(['products', 'settings']);
   const products = repo.getProducts();
   const settings = repo.getSettings();
 

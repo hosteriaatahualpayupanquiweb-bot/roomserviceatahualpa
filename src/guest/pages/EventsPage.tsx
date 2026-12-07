@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { eventPhase, eventsForDay, useNow, useReveal } from '../../lib/utils';
@@ -11,10 +12,11 @@ import { cn } from '../../shared/ui';
 export function EventsPage() {
   const { lang } = useLang();
   const now = useNow();
+  const sync = useRemoteRefresh(['events']);
   const revealRef = useReveal<HTMLDivElement>();
   const [kind, setKind] = useState<EventKind | 'all'>('all');
 
-  const today = eventsForDay(repo.getEvents(), now);
+  const today = useMemo(() => eventsForDay(repo.getEvents(), now), [sync, Math.floor(now.getTime() / 600000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const banner = useMemo(() => {
     const upcoming = today.filter(e => eventPhase(e, now).state !== 'done');
     const list = upcoming.length ? upcoming : today;

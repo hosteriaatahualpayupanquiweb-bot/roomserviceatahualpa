@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Clock, AlertTriangle, Leaf } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, money } from '../../lib/utils';
@@ -14,6 +15,7 @@ export function ProductSheet() {
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
+  useRemoteRefresh(['products']);
   const product = repo.getProducts().find(p => p.id === id);
 
   const [qty, setQty] = useState(1);

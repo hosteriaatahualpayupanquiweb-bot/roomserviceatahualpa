@@ -4,6 +4,7 @@ import {
   Pencil, Trash2, Copy, ChevronUp, ChevronDown, Upload, Sparkles,
 } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
+import { useRemoteRefresh } from '../../lib/remote';
 import { money, toMin, useNow } from '../../lib/utils';
 import { Button, Card, Input, Select, Modal, Textarea, cn } from '../../shared/ui';
 import type { HotelEvent, Lang } from '../../shared/types';
@@ -61,6 +62,8 @@ export function AdminEvents() {
 
   const reload = () => setEvents(repo.getEvents());
   useEffect(reload, []);
+  const sync = useRemoteRefresh(['events']);
+  useEffect(() => { if (sync) reload(); }, [sync]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (e: HotelEvent) => {
     const list = events.map(x => x.id === e.id ? e : x);
