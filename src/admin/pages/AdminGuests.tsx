@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { Plus, Search, Phone, Mail, Pencil, Trash2, Users } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Modal } from '../../shared/ui';
+import { Button, Card, Input, Select, Modal } from '../../shared/ui';
 import type { Guest } from '../../shared/types';
 
 export function AdminGuests() {
@@ -9,36 +10,84 @@ export function AdminGuests() {
   const [editing, setEditing] = useState<Guest | null>(null);
   const reload = () => setGuests(repo.getGuests());
   useEffect(reload, []);
+
   const save = (g: Guest) => {
     const list = guests.map(x => x.id === g.id ? g : x);
     if (!guests.find(x => x.id === g.id)) list.push(g);
     repo.saveGuests(list); reload(); setEditing(null);
   };
-  const remove = (id: string) => { repo.saveGuests(guests.filter(g => g.id !== id)); reload(); };
-  const filtered = guests.filter(g => g.fullName.toLowerCase().includes(q.toLowerCase()) || g.whatsapp.includes(q));
+
+  const remove = (id: string) => {
+    if (!confirm('¿Eliminar este huésped?')) return;
+    repo.saveGuests(guests.filter(g => g.id !== id)); reload();
+  };
+
+  const filtered = guests.filter(g =>
+    g.fullName.toLowerCase().includes(q.toLowerCase()) || g.whatsapp.includes(q) || (g.email || '').toLowerCase().includes(q.toLowerCase())
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="font-serif text-2xl text-brand-deep">Huéspedes</h1>
-        <Button onClick={() => setEditing({ id: 'g_' + Date.now(), fullName: '', whatsapp: '', language: 'es', createdAt: new Date().toISOString() })}>+ Nuevo</Button>
+    <div className="space-y-5 max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="eyebrow text-brand-terracotta">Directorio</div>
+          <h1 className="font-serif text-3xl text-ink">Huéspedes</h1>
+        </div>
+        <Button onClick={() => setEditing({ id: 'g_' + Date.now(), fullName: '', whatsapp: '', language: 'es', createdAt: new Date().toISOString() })}>
+          <Plus size={16} /> Nuevo huésped
+        </Button>
       </div>
-      <Input placeholder="Buscar..." value={q} onChange={(e: any) => setQ(e.target.value)} />
-      <div className="space-y-2">
-        {filtered.map(g => (
-          <Card key={g.id} className="p-3 flex justify-between items-center">
-            <div>
-              <div className="font-semibold text-brand-deep">{g.fullName}</div>
-              <div className="text-xs text-muted">{g.whatsapp} · {g.language} {g.email ? `· ${g.email}` : ''}</div>
-              {g.notes && <div className="text-xs italic text-muted">{g.notes}</div>}
-            </div>
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setEditing(g)}>Editar</Button>
-              <Button variant="danger" onClick={() => remove(g.id)}>✕</Button>
-            </div>
-          </Card>
-        ))}
+
+      <div className="relative max-w-md">
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+        <Input className="!pl-10 !bg-white" placeholder="Buscar por nombre, WhatsApp o email…" value={q} onChange={(e: any) => setQ(e.target.value)} />
       </div>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Huésped">
+
+      {filtered.length === 0 ? (
+        <Card className="p-10 text-center">
+          <Users size={28} className="mx-auto text-muted/60 mb-2" />
+          <p className="text-sm text-muted">No hay huéspedes que coincidan con la búsqueda.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map(g => {
+            const initials = g.fullName.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '?';
+            return (
+              <Card key={g.id} className="p-4 flex flex-col justify-between gap-3 transition hover:shadow-md">
+                <div className="flex items-start gap-3.5">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-deep text-sm font-bold text-white">
+                    {initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-[15.5px] text-ink truncate">{g.fullName || 'Sin nombre'}</h3>
+                      <span className="rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold uppercase text-brand-deep ring-1 ring-line">
+                        {g.language}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1 text-xs text-muted">
+                      <div className="flex items-center gap-1.5"><Phone size={12} className="text-brand-terracotta" /> {g.whatsapp || '—'}</div>
+                      {g.email && <div className="flex items-center gap-1.5 truncate"><Mail size={12} className="text-brand-terracotta" /> {g.email}</div>}
+                    </div>
+                    {g.notes && <p className="mt-2 text-xs italic text-ink-soft bg-paper/70 rounded-lg px-2.5 py-1.5">“{g.notes}”</p>}
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-1.5 pt-2 border-t border-line">
+                  <Button variant="ghost" className="!px-3 !py-1.5 !text-xs" onClick={() => setEditing(g)}>
+                    <Pencil size={13} /> Editar
+                  </Button>
+                  <Button variant="danger" className="!px-2.5 !py-1.5 !text-xs" onClick={() => remove(g.id)}>
+                    <Trash2 size={13} />
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal open={!!editing} onClose={() => setEditing(null)} subtitle="Ficha de contacto" title={editing?.fullName ? editing.fullName : 'Nuevo huésped'}>
         {editing && <GuestForm guest={editing} onSave={save} onCancel={() => setEditing(null)} />}
       </Modal>
     </div>
@@ -48,17 +97,34 @@ export function AdminGuests() {
 function GuestForm({ guest, onSave, onCancel }: any) {
   const [g, setG] = useState(guest);
   return (
-    <div className="space-y-3">
-      <Input placeholder="Nombre completo" value={g.fullName} onChange={(e: any) => setG({ ...g, fullName: e.target.value })} />
-      <Input placeholder="WhatsApp (+54...)" value={g.whatsapp} onChange={(e: any) => setG({ ...g, whatsapp: e.target.value })} />
-      <Input placeholder="Email" value={g.email ?? ''} onChange={(e: any) => setG({ ...g, email: e.target.value })} />
-      <select value={g.language} onChange={(e: any) => setG({ ...g, language: e.target.value })} className="w-full rounded-xl border border-brand-deep/20 px-3 py-2.5 text-sm">
-        <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
-      </select>
-      <Input placeholder="Notas" value={g.notes ?? ''} onChange={(e: any) => setG({ ...g, notes: e.target.value })} />
-      <div className="flex gap-2 justify-end">
+    <div className="space-y-4">
+      <div>
+        <label className="eyebrow text-muted block mb-1">Nombre completo</label>
+        <Input placeholder="Ej: Juan Pérez" value={g.fullName} onChange={(e: any) => setG({ ...g, fullName: e.target.value })} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="eyebrow text-muted block mb-1">WhatsApp</label>
+          <Input placeholder="+54 9 381..." value={g.whatsapp} onChange={(e: any) => setG({ ...g, whatsapp: e.target.value })} />
+        </div>
+        <div>
+          <label className="eyebrow text-muted block mb-1">Idioma preferido</label>
+          <Select value={g.language} onChange={(e: any) => setG({ ...g, language: e.target.value })}>
+            <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option>
+          </Select>
+        </div>
+      </div>
+      <div>
+        <label className="eyebrow text-muted block mb-1">Email</label>
+        <Input placeholder="correo@ejemplo.com" value={g.email ?? ''} onChange={(e: any) => setG({ ...g, email: e.target.value })} />
+      </div>
+      <div>
+        <label className="eyebrow text-muted block mb-1">Notas</label>
+        <Input placeholder="Preferencias o alergias…" value={g.notes ?? ''} onChange={(e: any) => setG({ ...g, notes: e.target.value })} />
+      </div>
+      <div className="flex gap-2 justify-end pt-2 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(g)}>Guardar</Button>
+        <Button onClick={() => onSave(g)}>Guardar huésped</Button>
       </div>
     </div>
   );

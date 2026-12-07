@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DoorOpen, Clock, Banknote, BedDouble } from 'lucide-react';
+import { DoorOpen, Banknote, BedDouble, CheckCircle2, Lock } from 'lucide-react';
 import { repo } from '../../data/storage/repository';
 import { useCart, useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
@@ -18,12 +18,12 @@ export function CheckoutPage() {
   const products = repo.getProducts();
   const rooms = repo.getRooms().filter(r => r.active);
 
-  const [roomNumber, setRoomNumber] = useState(cart.roomNumber || rooms[0]?.number || '1');
+  const [roomNumber, setRoomNumber] = useState(cart.roomNumber || '');
   const [guestName, setGuestName] = useState(cart.guestName || '');
-  const [when, setWhen] = useState<'asap' | 'schedule'>('asap');
-  const [desiredTime, setDesiredTime] = useState('');
   const [payment, setPayment] = useState<PaymentMethod>('cargo_habitacion');
   const [notes, setNotes] = useState('');
+
+  const hasRoom = roomNumber.trim().length > 0;
 
   const detailed = cart.items
     .map(i => {
@@ -42,7 +42,6 @@ export function CheckoutPage() {
 
   const subtotal = detailed.reduce((a, b) => a + b.subtotal, 0);
   const serviceFee = serviceFeeFor(subtotal, settings);
-  const tip = 0;
   const total = subtotal + serviceFee;
 
   if (detailed.length === 0) {
@@ -57,12 +56,18 @@ export function CheckoutPage() {
     );
   }
 
+  const selectRoom = (num: string) => {
+    setRoomNumber(num);
+    haptic();
+  };
+
   const submit = () => {
-    const r = rooms.find(x => x.number === roomNumber) || rooms[0];
+    if (!hasRoom) return;
+    const r = rooms.find(x => x.number === roomNumber);
     const order: Order = {
       id: 'ord_' + Date.now(),
-      roomId: cart.roomId || r?.id || 'room_1',
-      roomNumber: roomNumber,
+      roomId: cart.roomId || r?.id || `room_${roomNumber}`,
+      roomNumber,
       stayId: cart.stayId || undefined,
       guestName: guestName.trim() || undefined,
       items: detailed.map(d => ({
@@ -76,18 +81,17 @@ export function CheckoutPage() {
       })),
       subtotal,
       serviceFee,
-      tip,
+      tip: 0,
       total,
       paymentMethod: payment,
       notes: notes.trim() || undefined,
-      desiredTime: when === 'schedule' && desiredTime ? desiredTime : undefined,
       status: 'pendiente',
       createdAt: new Date().toISOString(),
     };
     const orders = repo.getOrders();
     orders.unshift(order);
     repo.saveOrders(orders);
-    if (!cart.roomNumber && r) cart.setRoom(r.id, r.number);
+    if (r) cart.setRoom(r.id, r.number, cart.stayId || undefined, guestName.trim() || undefined);
 
     haptic(20);
     const msg = buildWhatsappMessage(order, lang);
@@ -101,100 +105,169 @@ export function CheckoutPage() {
     { id: 'efectivo', label: t('cash', lang), icon: Banknote },
   ];
 
+  const orderBtnLabel = lang === 'en' ? 'Place my order' : lang === 'pt' ? 'Fazer meu pedido' : 'Ordenar mi pedido';
+
   return (
     <div className="min-h-dvh bg-surface pb-32">
       <TopBar title={t('checkout', lang)} />
 
       <div className="px-4 pt-4 space-y-5">
-        {/* Room & Guest */}
-        <section className="rounded-2xl bg-paper/60 p-4 ring-1 ring-line space-y-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <DoorOpen size={16} className="text-brand-deep" /> {t('roomNumber', lang)}
-            </label>
-            {cart.roomNumber ? (
-              <span className="rounded-full bg-brand-deep px-3 py-1 text-xs font-bold text-surface">Hab. {roomNumber}</span>
-            ) : (
-              <select value={roomNumber} onChange={e => setRoomNumber(e.target.value)}
-                className="rounded-xl bg-surface px-3 py-1.5 text-sm font-semibold ring-1 ring-line outline-none">
-                {rooms.map(r => <option key={r.id} value={r.number}>Hab. {r.number}</option>)}
-              </select>
+        {/* 1. Seleccionar habitación (Llamativo y obligatorio antes de continuar) */}
+        <section className={cn(
+          'rounded-2xl p-4 transition-all',
+          hasRoom
+            ? 'bg-brand-deep text-surface shadow-md'
+            : 'bg-brand-sun/20 ring-2 ring-brand-terracotta shadow-sm'
+        )}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className={cn('grid h-9 w-9 place-items-center rounded-xl',
+                hasRoom ? 'bg-white/15 text-brand-sun' : 'bg-brand-terracotta text-white')}>
+                <DoorOpen size={18} />
+              </span>
+              <div>
+                <div className={cn('eyebrow !text-[10px]', hasRoom ? 'text-white/75' : 'text-brand-deep')}>
+                  {lang === 'en' ? 'Step 1 · Required' : lang === 'pt' ? 'Passo 1 · Obrigatório' : 'Paso 1 · Obligatorio'}
+                </div>
+                <h2 className="font-serif text-[19px] leading-tight">
+                  {hasRoom
+                    ? `${t('room', lang)} ${roomNumber}`
+                    : (lang === 'en' ? 'Select your room' : lang === 'pt' ? 'Selecione seu quarto' : 'Seleccioná tu habitación')}
+                </h2>
+              </div>
+            </div>
+            {hasRoom && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-brand-sun">
+                <CheckCircle2 size={13} /> OK
+              </span>
             )}
           </div>
 
-          <div>
-            <label className="eyebrow text-muted block mb-1.5">{t('guestName', lang)}</label>
-            <input value={guestName} onChange={e => setGuestName(e.target.value)}
-              placeholder={lang === 'en' ? 'Optional' : lang === 'pt' ? 'Opcional' : 'Opcional'}
-              className="w-full rounded-xl bg-surface px-3.5 py-2.5 text-sm ring-1 ring-line outline-none focus:ring-brand-deep/40" />
-          </div>
-        </section>
+          {!cart.roomNumber && (
+            <div className="mt-3.5 grid grid-cols-5 gap-2">
+              {rooms.map(r => {
+                const selected = roomNumber === r.number;
+                return (
+                  <button key={r.id} type="button" onClick={() => selectRoom(r.number)}
+                    className={cn('tnum h-10 rounded-xl text-sm font-bold transition active:scale-95',
+                      selected
+                        ? 'bg-brand-sun text-ink shadow-sm ring-2 ring-white'
+                        : hasRoom
+                          ? 'bg-white/12 text-white hover:bg-white/20'
+                          : 'bg-surface text-ink ring-1 ring-brand-terracotta/30 hover:bg-paper')}>
+                    {r.number}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        {/* Delivery Time */}
-        <section className="space-y-2">
-          <h2 className="eyebrow text-muted">{t('delivery', lang)}</h2>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setWhen('asap')}
-              className={cn('flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold ring-1 transition',
-                when === 'asap' ? 'bg-brand-deep text-surface ring-brand-deep' : 'bg-paper/60 text-ink ring-line')}>
-              <Clock size={15} /> {t('asap', lang)}
-            </button>
-            <button onClick={() => setWhen('schedule')}
-              className={cn('flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold ring-1 transition',
-                when === 'schedule' ? 'bg-brand-deep text-surface ring-brand-deep' : 'bg-paper/60 text-ink ring-line')}>
-              {t('schedule', lang)}
-            </button>
-          </div>
-          {when === 'schedule' && (
-            <input type="time" value={desiredTime} onChange={e => setDesiredTime(e.target.value)}
-              className="w-full rounded-xl bg-paper/60 px-3.5 py-2.5 text-sm ring-1 ring-line outline-none focus:ring-brand-deep/40" />
+          {!hasRoom && (
+            <p className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-brand-deep">
+              <Lock size={13} className="shrink-0" />
+              {lang === 'en'
+                ? 'Choose your room number to unlock the rest of the order.'
+                : lang === 'pt'
+                  ? 'Escolha o número do quarto para continuar.'
+                  : 'Elegí tu habitación para habilitar los demás datos del pedido.'}
+            </p>
           )}
         </section>
 
-        {/* Payment Method */}
-        <section className="space-y-2">
-          <h2 className="eyebrow text-muted">{t('paymentMethod', lang)}</h2>
-          <div className="grid grid-cols-2 gap-2">
-            {payOpts.map(opt => {
-              const Icon = opt.icon;
-              const active = payment === opt.id;
-              return (
-                <button key={opt.id} onClick={() => { setPayment(opt.id); haptic(); }}
-                  className={cn('flex items-center gap-2.5 rounded-2xl px-3.5 py-3 text-left text-[13.5px] font-semibold ring-1 transition',
-                    active ? 'bg-brand-deep text-surface ring-brand-deep' : 'bg-paper/60 text-ink ring-line hover:bg-paper')}>
-                  <Icon size={16} className="shrink-0" />
-                  <span className="truncate">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        {/* Rest of the form — locked until a room is selected */}
+        <div className={cn('space-y-5 transition-opacity duration-300', !hasRoom && 'pointer-events-none opacity-40 select-none')}>
+          {/* 2. Nombre */}
+          <section className="space-y-1.5">
+            <label className="eyebrow text-muted block">{t('guestName', lang)}</label>
+            <input value={guestName} onChange={e => setGuestName(e.target.value)} disabled={!hasRoom}
+              placeholder={lang === 'en' ? 'Who is ordering?' : lang === 'pt' ? 'Quem está pedindo?' : '¿A nombre de quién?'}
+              className="w-full rounded-2xl bg-paper/70 px-4 py-3 text-[15px] ring-1 ring-line outline-none placeholder:text-muted/70 focus:ring-brand-deep/40" />
+          </section>
 
-        {/* Notes */}
-        <section className="space-y-2">
-          <label className="eyebrow text-muted block">{t('addNotes', lang)}</label>
-          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
-            placeholder={lang === 'en' ? 'Cutlery, allergies, ring the bell…' : 'Cubiertos, servilletas, tocar timbre…'}
-            className="w-full rounded-2xl bg-paper/60 px-4 py-3 text-sm ring-1 ring-line outline-none placeholder:text-muted/70 focus:ring-brand-deep/40" />
-        </section>
+          {/* 3. Método de pago */}
+          <section className="space-y-2">
+            <h2 className="eyebrow text-muted">{t('paymentMethod', lang)}</h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              {payOpts.map(opt => {
+                const Icon = opt.icon;
+                const active = payment === opt.id;
+                return (
+                  <button key={opt.id} type="button" disabled={!hasRoom} onClick={() => { setPayment(opt.id); haptic(); }}
+                    className={cn('flex items-center gap-2.5 rounded-2xl px-3.5 py-3.5 text-left text-[13.5px] font-semibold ring-1 transition',
+                      active ? 'bg-brand-deep text-surface ring-brand-deep shadow-sm' : 'bg-paper/60 text-ink ring-line hover:bg-paper')}>
+                    <Icon size={17} className="shrink-0" />
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-        {/* Summary */}
-        <section className="rounded-2xl bg-paper p-4 ring-1 ring-line space-y-2">
-          <PriceLine label={t('subtotal', lang)} value={money(subtotal)} muted />
-          {serviceFee > 0 && <PriceLine label="Servicio" value={money(serviceFee)} muted />}
-          <div className="pt-2 border-t border-line">
-            <PriceLine label={t('total', lang)} value={money(total)} strong />
-          </div>
-          <p className="pt-1 text-[11.5px] text-muted">{t('sendingTo', lang)}</p>
-        </section>
+          {/* 4. Notas del pedido */}
+          <section className="space-y-1.5">
+            <label className="eyebrow text-muted block">{t('addNotes', lang)}</label>
+            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} disabled={!hasRoom}
+              placeholder={lang === 'en' ? 'Cutlery, allergies, ring the bell…' : 'Cubiertos, servilletas, tocar timbre…'}
+              className="w-full rounded-2xl bg-paper/70 px-4 py-3 text-sm ring-1 ring-line outline-none placeholder:text-muted/70 focus:ring-brand-deep/40" />
+          </section>
+
+          {/* 5. Resumen tipo ticket */}
+          <section className="relative overflow-hidden rounded-2xl bg-[#FFFCF7] p-5 ring-1 ring-line shadow-[0_10px_30px_-14px_rgba(28,21,18,.22)]">
+            <div className="border-b border-dashed border-ink/20 pb-3 text-center">
+              <div className="eyebrow !text-[10px] text-brand-terracotta">Perdido en las Cerrazones</div>
+              <div className="font-serif text-[18px] text-ink mt-0.5">
+                {lang === 'en' ? 'Order Ticket' : lang === 'pt' ? 'Resumo do Pedido' : 'Ticket de Pedido'}
+              </div>
+              <div className="mt-1 text-[12px] text-muted">
+                {hasRoom ? `${t('room', lang)} ${roomNumber}` : '—'}
+                {guestName.trim() ? ` · ${guestName.trim()}` : ''}
+                {` · ${payment === 'cargo_habitacion' ? t('chargeRoom', lang) : t('cash', lang)}`}
+              </div>
+            </div>
+
+            <div className="divide-y divide-dashed divide-ink/15 py-2">
+              {detailed.map(d => (
+                <div key={d.i.key} className="py-2.5 text-[13.5px]">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-ink">
+                      <strong className="tnum font-bold text-brand-deep">{d.i.qty}×</strong> {d.p.name[lang]}
+                    </span>
+                    <span className="tnum shrink-0 font-semibold text-ink">{money(d.subtotal)}</span>
+                  </div>
+                  {d.mods.length > 0 && (
+                    <div className="mt-0.5 pl-5 text-[11.5px] text-muted">
+                      {d.mods.map(m => m.name).join(', ')}
+                    </div>
+                  )}
+                  {d.i.note && (
+                    <div className="mt-0.5 pl-5 text-[11.5px] italic text-ink-soft">“{d.i.note}”</div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-dashed border-ink/25 pt-3 space-y-1.5">
+              <PriceLine label={t('subtotal', lang)} value={money(subtotal)} muted />
+              {serviceFee > 0 && <PriceLine label="Servicio" value={money(serviceFee)} muted />}
+              <div className="pt-1.5 border-t border-ink/15">
+                <PriceLine label={t('total', lang)} value={money(total)} strong />
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
-      {/* Sticky WhatsApp Submit */}
+      {/* 6. Botón final: Ordenar mi pedido con logo WhatsApp */}
       <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[440px] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur-xl safe-bottom">
-        <button onClick={submit}
-          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#1F6F43] px-5 text-[15px] font-semibold text-white shadow-lg transition active:scale-[.98]">
-          <WhatsAppIcon size={19} />
-          <span>{t('sendWhatsapp', lang)} · {money(total)}</span>
+        <button type="button" onClick={submit} disabled={!hasRoom}
+          className={cn(
+            'flex h-13 w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-bold text-white shadow-lg transition',
+            hasRoom
+              ? 'bg-[#1F6F43] hover:bg-[#195C37] active:scale-[.98]'
+              : 'bg-muted/40 text-white/80 cursor-not-allowed shadow-none'
+          )}>
+          <WhatsAppIcon size={20} />
+          <span>{orderBtnLabel} · {money(total)}</span>
         </button>
       </div>
     </div>
