@@ -1,6 +1,7 @@
 export type Lang = 'es' | 'en' | 'pt';
 
-export type RoomStatus = 'free' | 'occupied' | 'cleaning' | 'maintenance' | 'out';
+/** Estados de habitación (valores del enum estado_habitacion en Postgres). */
+export type RoomStatus = 'libre' | 'ocupada' | 'limpieza' | 'mantenimiento' | 'fuera';
 
 export type Room = {
   id: string;
