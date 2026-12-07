@@ -255,33 +255,43 @@ create trigger eventos_actualizar before update on public.eventos
 -- ---------------------------------------------------------------------------
 -- Alta de pedido atómica (pedido + ítems) desde el huésped.
 -- SECURITY INVOKER: aplica RLS (anon tiene permiso de INSERT).
+-- Nota RLS: el INSERT se hace SIN RETURNING porque bajo RLS para anon el
+-- RETURNING dispara el chequeo del lado SELECT; id y token se generan antes.
 create or replace function public.registrar_pedido(
-  p_habitacion_id text,
   p_numero text,
-  p_estancia_id text,
-  p_nombre_huesped text,
-  p_metodo_pago public.metodo_pago,
-  p_notas text,
-  p_hora_deseada time,
-  p_subtotal numeric,
-  p_cargo_servicio numeric,
-  p_propina numeric,
-  p_total numeric,
-  p_items jsonb   -- [{producto_id, nombre, cantidad, precio_unitario, subtotal, nota, modificadores:[{name,priceDelta,qty}]}]
+  p_habitacion_id text default null,
+  p_estancia_id text default null,
+  p_nombre_huesped text default null,
+  p_metodo_pago public.metodo_pago default 'cargo_habitacion',
+  p_notas text default null,
+  p_hora_deseada time default null,
+  p_subtotal numeric default 0,
+  p_cargo_servicio numeric default 0,
+  p_propina numeric default 0,
+  p_total numeric default 0,
+  p_items jsonb default '[]'::jsonb   -- [{producto_id, nombre, cantidad, precio_unitario, subtotal, nota, modificadores:[{name,priceDelta,qty}]}]
 ) returns jsonb language plpgsql as $$
 declare
-  v_pedido_id text;
-  v_token uuid;
+  v_pedido_id text := gen_random_uuid()::text;
+  v_token uuid := gen_random_uuid();
   v_item jsonb;
 begin
+  if p_numero is null or btrim(p_numero) = '' then
+    raise exception 'El pedido necesita un numero de habitacion';
+  end if;
+  if p_items is null or jsonb_array_length(p_items) = 0 then
+    raise exception 'El pedido no tiene items';
+  end if;
+
   insert into public.pedidos (
-    habitacion_id, numero, estancia_id, nombre_huesped, metodo_pago, notas,
+    id, token, habitacion_id, numero, estancia_id, nombre_huesped, metodo_pago, notas,
     hora_deseada, subtotal, cargo_servicio, propina, total
   ) values (
+    v_pedido_id, v_token,
     nullif(p_habitacion_id, ''), p_numero, nullif(p_estancia_id, ''), nullif(p_nombre_huesped, ''),
     p_metodo_pago, nullif(p_notas, ''), p_hora_deseada,
-    p_subtotal, p_cargo_servicio, p_propina, p_total
-  ) returning id, token into v_pedido_id, v_token;
+    coalesce(p_subtotal, 0), coalesce(p_cargo_servicio, 0), coalesce(p_propina, 0), coalesce(p_total, 0)
+  );
 
   for v_item in select * from jsonb_array_elements(p_items) loop
     insert into public.pedido_items (
@@ -289,7 +299,7 @@ begin
     ) values (
       v_pedido_id,
       nullif(v_item ->> 'producto_id', ''),
-      v_item ->> 'nombre',
+      coalesce(v_item ->> 'nombre', 'Producto'),
       coalesce((v_item ->> 'cantidad')::smallint, 1),
       coalesce((v_item ->> 'precio_unitario')::numeric, 0),
       coalesce((v_item ->> 'subtotal')::numeric, 0),
