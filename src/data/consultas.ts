@@ -71,7 +71,7 @@ export function usePedido(token: string) {
 /* ─────────────────────────── Mutaciones ─────────────────────────── */
 
 /** Mutación genérica: al terminar invalida las teclas indicadas. */
-function usarMutacion<TVariables>(
+function useMutacion<TVariables>(
   fn: (v: TVariables) => Promise<unknown>,
   clavesInvalidar: readonly (readonly unknown[])[],
 ) {
@@ -84,7 +84,7 @@ function usarMutacion<TVariables>(
   });
 }
 
-export const useRegistrarPedido = () => usarMutacion(registrarPedido, [claves.pedidos]);
+export const useRegistrarPedido = () => useMutacion(registrarPedido, [claves.pedidos]);
 export const useExportarTodo = () => useMutation({ mutationFn: exportarTodo });
 
 type CambioProducto = { id: string; cambio: Parameters<typeof actualizarProducto>[1] };
@@ -93,30 +93,30 @@ type CambioEvento = { id: string; cambio: Parameters<typeof actualizarEvento>[1]
 type CambioHabitacion = { id: string; cambio: Parameters<typeof actualizarHabitacion>[1] };
 type CambioEstado = { id: string; cambio: CambioEstadoPedido };
 
-export const useGuardarCategoria = () => usarMutacion(guardarCategoria, [claves.catalogo]);
-export const useActualizarCategoria = () => usarMutacion((v: CambioCategoria) => actualizarCategoria(v.id, v.cambio), [claves.catalogo]);
-export const useEliminarCategoria = () => usarMutacion(eliminarCategoria, [claves.catalogo]);
-export const useGuardarProducto = () => usarMutacion(guardarProducto, [claves.catalogo]);
-export const useActualizarProducto = () => usarMutacion((v: CambioProducto) => actualizarProducto(v.id, v.cambio), [claves.catalogo]);
-export const useEliminarProducto = () => usarMutacion(eliminarProducto, [claves.catalogo]);
+export const useGuardarCategoria = () => useMutacion(guardarCategoria, [claves.catalogo]);
+export const useActualizarCategoria = () => useMutacion((v: CambioCategoria) => actualizarCategoria(v.id, v.cambio), [claves.catalogo]);
+export const useEliminarCategoria = () => useMutacion(eliminarCategoria, [claves.catalogo]);
+export const useGuardarProducto = () => useMutacion(guardarProducto, [claves.catalogo]);
+export const useActualizarProducto = () => useMutacion((v: CambioProducto) => actualizarProducto(v.id, v.cambio), [claves.catalogo]);
+export const useEliminarProducto = () => useMutacion(eliminarProducto, [claves.catalogo]);
 
-export const useGuardarEvento = () => usarMutacion(guardarEvento, [claves.eventos]);
-export const useActualizarEvento = () => usarMutacion((v: CambioEvento) => actualizarEvento(v.id, v.cambio), [claves.eventos]);
-export const useEliminarEvento = () => usarMutacion(eliminarEvento, [claves.eventos]);
+export const useGuardarEvento = () => useMutacion(guardarEvento, [claves.eventos]);
+export const useActualizarEvento = () => useMutacion((v: CambioEvento) => actualizarEvento(v.id, v.cambio), [claves.eventos]);
+export const useEliminarEvento = () => useMutacion(eliminarEvento, [claves.eventos]);
 
-export const useGuardarHabitacion = () => usarMutacion(guardarHabitacion, [claves.habitaciones]);
-export const useActualizarHabitacion = () => usarMutacion((v: CambioHabitacion) => actualizarHabitacion(v.id, v.cambio), [claves.habitaciones, claves.estadias]);
-export const useEliminarHabitacion = () => usarMutacion(eliminarHabitacion, [claves.habitaciones]);
+export const useGuardarHabitacion = () => useMutacion(guardarHabitacion, [claves.habitaciones]);
+export const useActualizarHabitacion = () => useMutacion((v: CambioHabitacion) => actualizarHabitacion(v.id, v.cambio), [claves.habitaciones, claves.estadias]);
+export const useEliminarHabitacion = () => useMutacion(eliminarHabitacion, [claves.habitaciones]);
 
-export const useGuardarHuesped = () => usarMutacion(guardarHuesped, [claves.huespedes]);
-export const useEliminarHuesped = () => usarMutacion(eliminarHuesped, [claves.huespedes]);
+export const useGuardarHuesped = () => useMutacion(guardarHuesped, [claves.huespedes]);
+export const useEliminarHuesped = () => useMutacion(eliminarHuesped, [claves.huespedes]);
 
-export const useCheckIn = () => usarMutacion(checkIn, [claves.habitaciones, claves.huespedes, claves.estadias]);
-export const useCheckOut = () => usarMutacion(hacerCheckOut, [claves.habitaciones, claves.estadias]);
+export const useCheckIn = () => useMutacion(checkIn, [claves.habitaciones, claves.huespedes, claves.estadias]);
+export const useCheckOut = () => useMutacion(hacerCheckOut, [claves.habitaciones, claves.estadias]);
 
-export const useCambiarEstadoPedido = () => usarMutacion((v: CambioEstado) => cambiarEstadoPedido(v.id, v.cambio), [claves.pedidos]);
+export const useCambiarEstadoPedido = () => useMutacion((v: CambioEstado) => cambiarEstadoPedido(v.id, v.cambio), [claves.pedidos]);
 
-export const useGuardarAjustes = () => usarMutacion(guardarAjustes, [claves.ajustes]);
+export const useGuardarAjustes = () => useMutacion(guardarAjustes, [claves.ajustes]);
 
 /* ─────────────────────────── Tiempo real ─────────────────────────── */
 
