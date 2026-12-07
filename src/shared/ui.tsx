@@ -71,3 +71,32 @@ export function Modal({ open, onClose, title, subtitle, children }: any) {
     </div>
   );
 }
+
+/** Pantalla simple de carga para listas/vistas mientras llegan los datos. */
+export function Cargando({ label = 'Cargando datos…' }: { label?: string }) {
+  return (
+    <div className="space-y-4 py-8">
+      <div className="mx-auto max-w-5xl animate-pulse space-y-4 px-1">
+        <div className="h-8 w-56 rounded-xl bg-paper-2/70" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="h-28 rounded-2xl bg-paper-2/60" />)}
+        </div>
+      </div>
+      <p className="text-center text-sm text-muted">{label}</p>
+    </div>
+  );
+}
+
+/** Bloque de error con botón de reintento (usar con el error de useQuery). */
+export function AvisoError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const mensaje = error instanceof Error ? error.message : String(error ?? '');
+  return (
+    <Card className="mx-auto my-10 max-w-xl p-8 text-center space-y-3">
+      <p className="text-sm font-semibold text-brand-red">No se pudieron cargar los datos</p>
+      <p className="text-xs text-muted break-words">{mensaje}</p>
+      {onRetry && (
+        <Button onClick={onRetry}>Reintentar</Button>
+      )}
+    </Card>
+  );
+}

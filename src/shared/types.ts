@@ -30,7 +30,8 @@ export type Stay = {
   guestId: string;
   checkIn: string;
   checkOut?: string;
-  status: 'active' | 'checked_out';
+  /** Valores del enum estado_estadia en Postgres. */
+  status: 'activa' | 'finalizada';
   notes?: string;
 };
 
@@ -74,7 +75,8 @@ export type Allergen = 'gluten' | 'lacteos' | 'huevo' | 'mariscos' | 'soja' | 'f
 export type Modifier = {
   id: string;
   name: Record<Lang, string>;
-  type: 'remove' | 'extra';
+  /** Valores del enum tipo_modificador en Postgres. */
+  type: 'quitar' | 'extra';
   priceDelta: number;
   maxQty?: number;
 };
@@ -149,7 +151,6 @@ export type Settings = {
   enabledLangs: Lang[];
   welcomeText: Record<Lang, string>;
   legalText: Record<Lang, string>;
-  adminPassword: string;
   restaurantExt?: string;
   receptionExt?: string;
   wifiName?: string;

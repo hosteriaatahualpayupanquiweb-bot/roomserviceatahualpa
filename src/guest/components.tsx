@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ShoppingBag, ArrowLeft, Plus, Minus, Check } from 'lucide-react';
 import { useCart, useLang, useToast } from '../lib/store';
-import { repo } from '../data/storage/repository';
+import { useCatalogo } from '../data/consultas';
 import { t } from '../lib/i18n';
 import { lineTotal, money } from '../lib/utils';
 import type { Lang } from '../shared/types';
@@ -137,13 +137,13 @@ export function WhatsAppIcon({ size = 18 }: { size?: number }) {
 
 export function useCartTotals() {
   const cart = useCart();
-  const products = repo.getProducts();
+  const products = useCatalogo().data?.productos ?? [];
   let count = 0, total = 0;
   for (const i of cart.items) {
     const p = products.find(x => x.id === i.productId); if (!p) continue;
     count += i.qty; total += lineTotal(i, p).subtotal;
   }
-  return { count, total };
+  return { count, total, products };
 }
 
 export function CartBar({ bottomOffset = 'bottom-0' }: { bottomOffset?: string }) {

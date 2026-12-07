@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { initData } from './data/storage/init';
+import { isSupabaseEnabled } from './lib/supabase';
 import { GuestLayout } from './guest/GuestLayout';
 import { AdminLayout } from './admin/layout/AdminLayout';
 import { HomePage } from './guest/pages/HomePage';
@@ -22,19 +21,16 @@ import { AdminReports } from './admin/pages/AdminReports';
 import { AdminSettings } from './admin/pages/AdminSettings';
 
 export default function App() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    initData().finally(() => { if (alive) setReady(true); });
-    return () => { alive = false; };
-  }, []);
-
-  if (!ready) {
+  if (!isSupabaseEnabled) {
     return (
       <div className="grid min-h-screen place-items-center bg-paper">
-        <div className="text-center space-y-2">
+        <div className="max-w-md text-center space-y-3 px-6">
           <div className="text-3xl">🛎️</div>
-          <p className="font-serif text-lg text-brand-deep animate-pulse">Hostería Atahualpa Yupanqui</p>
+          <h1 className="font-serif text-xl text-ink">Hostería Atahualpa Yupanqui</h1>
+          <p className="text-sm text-muted">
+            Faltan las credenciales de Supabase. Copiá <code>.env.example</code> a <code>.env</code> y
+            definí <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
+          </p>
         </div>
       </div>
     );
@@ -52,7 +48,8 @@ export default function App() {
           <Route path="/product/:id" element={<ProductSheet />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/confirm/:orderId" element={<ConfirmPage />} />
+          {/* El huésped sigue su pedido con el token devuelto por registrar_pedido. */}
+          <Route path="/confirm/:token" element={<ConfirmPage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -65,7 +62,7 @@ export default function App() {
           <Route path="reports" element={<AdminReports />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/" replace} />
       </Routes>
     </BrowserRouter>
   );

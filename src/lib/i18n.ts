@@ -146,6 +146,10 @@ const dict: Record<string, Record<Lang, string>> = {
   noEventsToday: { es: 'Hoy no hay actividades programadas.', en: 'No activities scheduled today.', pt: 'Sem atividades hoje.' },
   tomorrow: { es: 'Mañana', en: 'Tomorrow', pt: 'Amanhã' },
   bookAtReception: { es: 'Consultá en recepción', en: 'Ask at reception', pt: 'Consulte a recepção' },
+  cargando: { es: 'Cargando datos…', en: 'Loading data…', pt: 'Carregando dados…' },
+  errorCarga: { es: 'No se pudieron cargar los datos', en: 'Data could not be loaded', pt: 'Não foi possível carregar os dados' },
+  reintentar: { es: 'Reintentar', en: 'Retry', pt: 'Tentar novamente' },
+  sinDatos: { es: 'No hay datos todavía', en: 'No data yet', pt: 'Sem dados ainda' },
 };
 
 export function t(key: string, lang: Lang): string {

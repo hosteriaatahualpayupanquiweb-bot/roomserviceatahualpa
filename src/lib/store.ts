@@ -47,17 +47,6 @@ export const useLang = create<LangState>()(persist((set) => ({
   lang: 'es', setLang: (lang) => { document.documentElement.lang = lang; set({ lang }); },
 }), { name: 'haya_lang' }));
 
-type AuthState = { isAdmin: boolean; login: (user: string, pw: string) => boolean; logout: () => void };
-export const useAuth = create<AuthState>()(persist((set) => ({
-  isAdmin: false,
-  login: (user, pw) => {
-    const ok = user.trim().toLowerCase() === 'admin' && pw === '123456';
-    if (ok) set({ isAdmin: true });
-    return ok;
-  },
-  logout: () => set({ isAdmin: false }),
-}), { name: 'haya_auth' }));
-
 type ToastState = { message: string | null; id: number; show: (m: string) => void };
 export const useToast = create<ToastState>()((set) => ({
   message: null, id: 0,

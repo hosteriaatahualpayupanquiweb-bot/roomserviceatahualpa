@@ -1,7 +1,9 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClientProvider } from '@tanstack/react-query';
+import './index.css';
+import App from './App.tsx';
+import { crearClienteConsultas } from './data/consultas';
 
 // Oculta el badge "Powered by Netlify" si Netlify lo inyecta en el DOM.
 const hideNetlifyBadge = () => {
@@ -19,8 +21,12 @@ hideNetlifyBadge();
 const observer = new MutationObserver(hideNetlifyBadge);
 observer.observe(document.documentElement, { childList: true, subtree: true });
 
+const cliente = crearClienteConsultas();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={cliente}>
+      <App />
+    </QueryClientProvider>
   </StrictMode>,
-)
+);

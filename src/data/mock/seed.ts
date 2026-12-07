@@ -94,25 +94,25 @@ function p(
 }
 
 function mSinPanceta(): Modifier {
-  return { id: 'm_sin_panceta', name: l('Sin panceta', 'No bacon', 'Sem bacon'), type: 'remove', priceDelta: 0 };
+  return { id: 'm_sin_panceta', name: l('Sin panceta', 'No bacon', 'Sem bacon'), type: 'quitar', priceDelta: 0 };
 }
 function modCarne(): Modifier[] {
   return [
-    { id: 'm_sin_cebolla', name: l('Sin cebolla', 'No onion', 'Sem cebola'), type: 'remove', priceDelta: 0 },
-    { id: 'm_sin_tomate', name: l('Sin tomate', 'No tomato', 'Sem tomate'), type: 'remove', priceDelta: 0 },
+    { id: 'm_sin_cebolla', name: l('Sin cebolla', 'No onion', 'Sem cebola'), type: 'quitar', priceDelta: 0 },
+    { id: 'm_sin_tomate', name: l('Sin tomate', 'No tomato', 'Sem tomate'), type: 'quitar', priceDelta: 0 },
     { id: 'm_extra_queso', name: l('Extra queso', 'Extra cheese', 'Queijo extra'), type: 'extra', priceDelta: 1200 },
     { id: 'm_pan_sg', name: l('Pan sin gluten', 'Gluten-free bread', 'Pão sem glúten'), type: 'extra', priceDelta: 1500 },
   ];
 }
 function modPizza(): Modifier[] {
   return [
-    { id: 'm_sin_oregano', name: l('Sin orégano', 'No oregano', 'Sem orégano'), type: 'remove', priceDelta: 0 },
+    { id: 'm_sin_oregano', name: l('Sin orégano', 'No oregano', 'Sem orégano'), type: 'quitar', priceDelta: 0 },
     { id: 'm_extra_ing', name: l('Extra mozzarella', 'Extra mozzarella', 'Muçarela extra'), type: 'extra', priceDelta: 1500 },
   ];
 }
 function bebMod(): Modifier[] {
   return [
-    { id: 'm_sin_hielo', name: l('Sin hielo', 'No ice', 'Sem gelo'), type: 'remove', priceDelta: 0 },
+    { id: 'm_sin_hielo', name: l('Sin hielo', 'No ice', 'Sem gelo'), type: 'quitar', priceDelta: 0 },
     { id: 'm_vaso_extra', name: l('Vaso extra', 'Extra glass', 'Copo extra'), type: 'extra', priceDelta: 0 },
   ];
 }
@@ -162,7 +162,7 @@ export const seedRooms: Room[] = Array.from({ length: 25 }, (_, i) => {
     type,
     capacity: type === 'doble' ? 2 : type === 'triple' ? 3 : 4,
     active: true,
-    status: 'free' as const,
+    status: 'libre' as const,
   };
 });
 
@@ -184,7 +184,6 @@ export const seedSettings: Settings = {
     en: 'Prices in Argentine pesos, VAT included. Estimated delivery 20–40 min. Restaurant "Perdido en las Cerrazones" · Paysandú 2400, Tafí Viejo, Tucumán.',
     pt: 'Preços em pesos argentinos, IVA incluso. Entrega estimada 20–40 min. Restaurante "Perdido en las Cerrazones" · Paysandú 2400, Tafí Viejo, Tucumán.',
   },
-  adminPassword: '123456',
   restaurantExt: '201',
   receptionExt: '9',
   wifiName: 'AtahualpaYupanqui',
