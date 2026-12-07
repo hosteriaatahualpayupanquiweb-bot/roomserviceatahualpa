@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, ChefHat, Truck, PackageCheck, Clock } from 'lucide-react';
+import { Check, ChefHat, PackageCheck, Clock } from 'lucide-react';
 import { useAjustes, usePedido } from '../../data/consultas';
 import { useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
@@ -11,11 +11,10 @@ import { AvisoError, Cargando } from '../../shared/ui';
 import { cn } from '../../shared/ui';
 import type { OrderStatus } from '../../shared/types';
 
-const STEPS: { key: OrderStatus; labelKey: string; icon: typeof Check }[] = [
-  { key: 'pendiente', labelKey: 'orderReceived', icon: Clock },
-  { key: 'preparacion', labelKey: 'inKitchen', icon: ChefHat },
-  { key: 'camino', labelKey: 'onTheWay', icon: Truck },
-  { key: 'entregado', labelKey: 'delivered', icon: PackageCheck },
+const STEPS: { key: OrderStatus; label: Record<string, string>; icon: typeof Check }[] = [
+  { key: 'pendiente', label: { es: 'Pendiente', en: 'Pending', pt: 'Pendente' }, icon: Clock },
+  { key: 'aceptado',  label: { es: 'Aceptado',  en: 'Accepted', pt: 'Aceito' },   icon: ChefHat },
+  { key: 'entregado', label: { es: 'Entregado', en: 'Delivered', pt: 'Entregue' }, icon: PackageCheck },
 ];
 
 export function ConfirmPage() {
@@ -30,9 +29,8 @@ export function ConfirmPage() {
   if (pedido.isError) return <AvisoError error={pedido.error} onRetry={() => void pedido.refetch()} />;
 
   const stepIndex = !order ? 0
-    : order.status === 'entregado' ? 3
-    : order.status === 'camino' ? 2
-    : (order.status === 'aceptado' || order.status === 'preparacion') ? 1
+    : order.status === 'entregado' ? 2
+    : (order.status === 'aceptado' || order.status === 'preparacion' || order.status === 'camino') ? 1
     : 0;
 
   return (
@@ -55,7 +53,7 @@ export function ConfirmPage() {
 
       {/* Seguimiento en 4 pasos */}
       <div className="mt-8 rounded-2xl bg-paper p-4 ring-1 ring-line">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-3 gap-2">
           {STEPS.map((s, idx) => {
             const Icon = s.icon;
             const done = idx <= stepIndex;
@@ -66,7 +64,7 @@ export function ConfirmPage() {
                   <Icon size={16} />
                 </div>
                 <span className={cn('mt-1.5 text-[11px] font-semibold leading-tight', done ? 'text-ink' : 'text-muted')}>
-                  {t(s.labelKey, lang)}
+                  {s.label[lang] || s.label.es}
                 </span>
               </div>
             );

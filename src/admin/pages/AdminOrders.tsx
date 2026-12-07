@@ -11,16 +11,16 @@ import type { Order, OrderStatus } from '../../shared/types';
 const STATUS_META: Record<OrderStatus, {
   label: string; cls: string; bar: string; next?: OrderStatus; nextLabel?: string; icon: typeof Clock;
 }> = {
-  pendiente:   { label: 'Pendiente',  cls: 'bg-brand-sun/30 text-brand-deep',             bar: 'bg-brand-sun',        next: 'aceptado',    nextLabel: 'Aceptar',   icon: Clock },
-  aceptado:    { label: 'Aceptado',   cls: 'bg-brand-terracotta/15 text-brand-terracotta', bar: 'bg-brand-terracotta', next: 'preparacion', nextLabel: 'A cocina',  icon: CheckCircle2 },
-  preparacion: { label: 'En cocina',  cls: 'bg-amber-100 text-amber-800',                  bar: 'bg-amber-500',        next: 'camino',      nextLabel: 'En camino', icon: ChefHat },
-  camino:      { label: 'En camino',  cls: 'bg-sky-100 text-sky-800',                      bar: 'bg-sky-500',          next: 'entregado',   nextLabel: 'Entregado', icon: Truck },
+  pendiente:   { label: 'Pendiente',  cls: 'bg-brand-sun/30 text-brand-deep',             bar: 'bg-brand-sun',        next: 'aceptado',  nextLabel: 'Aceptar',   icon: Clock },
+  aceptado:    { label: 'Aceptado',   cls: 'bg-brand-terracotta/15 text-brand-terracotta', bar: 'bg-brand-terracotta', next: 'entregado', nextLabel: 'Entregado', icon: ChefHat },
+  preparacion: { label: 'Aceptado',   cls: 'bg-brand-terracotta/15 text-brand-terracotta', bar: 'bg-brand-terracotta', next: 'entregado', nextLabel: 'Entregado', icon: ChefHat },
+  camino:      { label: 'Aceptado',   cls: 'bg-brand-terracotta/15 text-brand-terracotta', bar: 'bg-brand-terracotta', next: 'entregado', nextLabel: 'Entregado', icon: Truck },
   entregado:   { label: 'Entregado',  cls: 'bg-brand-leaf/15 text-brand-leaf',            bar: 'bg-brand-leaf',       icon: CheckCircle2 },
   cancelado:   { label: 'Cancelado',  cls: 'bg-brand-red/15 text-brand-red',              bar: 'bg-brand-red',        icon: XCircle },
 };
 
-const KANBAN_COLS: OrderStatus[] = ['pendiente', 'aceptado', 'preparacion', 'camino', 'entregado'];
-const ALL_STATUSES: OrderStatus[] = [...KANBAN_COLS, 'cancelado'];
+const KANBAN_COLS: OrderStatus[] = ['pendiente', 'aceptado', 'entregado', 'cancelado'];
+const ALL_STATUSES: OrderStatus[] = KANBAN_COLS;
 
 export function AdminOrders() {
   const pedidos = usePedidos();
@@ -28,7 +28,6 @@ export function AdminOrders() {
   const orders = pedidos.data ?? [];
 
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
-  const [showCanceled, setShowCanceled] = useState(false);
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropCol, setDropCol] = useState<OrderStatus | null>(null);
@@ -72,8 +71,7 @@ export function AdminOrders() {
   if (pedidos.isPending) return <Cargando />;
   if (pedidos.isError) return <AvisoError error={pedidos.error} onRetry={() => void pedidos.refetch()} />;
 
-  const cols = showCanceled ? ALL_STATUSES : KANBAN_COLS;
-  const canceledCount = orders.filter(o => o.status === 'cancelado').length;
+  const cols = KANBAN_COLS;
   const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);
 
   return (
@@ -88,17 +86,6 @@ export function AdminOrders() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {view === 'kanban' && (
-            <button
-              onClick={() => setShowCanceled(v => !v)}
-              className={cn(
-                'rounded-xl px-3 py-2 text-xs font-semibold ring-1 transition',
-                showCanceled ? 'bg-brand-red/10 text-brand-red ring-brand-red/30' : 'bg-white text-muted ring-line hover:text-ink'
-              )}
-            >
-              Cancelados ({canceledCount})
-            </button>
-          )}
           <div className="flex rounded-xl bg-white p-1 ring-1 ring-line">
             <button onClick={() => setView('kanban')}
               className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
@@ -120,7 +107,11 @@ export function AdminOrders() {
           {cols.map(status => {
             const meta = STATUS_META[status];
             const Icon = meta.icon;
-            const colOrders = orders.filter(o => o.status === status);
+            const colOrders = orders.filter(o =>
+              status === 'aceptado'
+                ? (o.status === 'aceptado' || o.status === 'preparacion' || o.status === 'camino')
+                : o.status === status
+            );
             const colTotal = colOrders.reduce((a, b) => a + b.total, 0);
             const isOver = dropCol === status;
 

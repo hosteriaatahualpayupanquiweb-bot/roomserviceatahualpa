@@ -14,10 +14,10 @@ import type { Order, OrderStatus } from '../../shared/types';
 import { cn } from '../../shared/ui';
 
 const STATUS_META: Record<OrderStatus, { label: string; cls: string; next?: OrderStatus; nextLabel?: string }> = {
-  pendiente:   { label: 'Pendiente',   cls: 'bg-brand-sun/25 text-brand-deep', next: 'preparacion', nextLabel: 'A cocina' },
-  aceptado:    { label: 'Aceptado',    cls: 'bg-brand-terracotta/15 text-brand-terracotta', next: 'preparacion', nextLabel: 'A cocina' },
-  preparacion: { label: 'En cocina',   cls: 'bg-amber-100 text-amber-800', next: 'camino', nextLabel: 'En camino' },
-  camino:      { label: 'En camino',   cls: 'bg-sky-100 text-sky-800', next: 'entregado', nextLabel: 'Entregar' },
+  pendiente:   { label: 'Pendiente',   cls: 'bg-brand-sun/25 text-brand-deep',             next: 'aceptado',  nextLabel: 'Aceptar' },
+  aceptado:    { label: 'Aceptado',    cls: 'bg-brand-terracotta/15 text-brand-terracotta', next: 'entregado', nextLabel: 'Entregar' },
+  preparacion: { label: 'Aceptado',    cls: 'bg-brand-terracotta/15 text-brand-terracotta', next: 'entregado', nextLabel: 'Entregar' },
+  camino:      { label: 'Aceptado',    cls: 'bg-brand-terracotta/15 text-brand-terracotta', next: 'entregado', nextLabel: 'Entregar' },
   entregado:   { label: 'Entregado',   cls: 'bg-brand-leaf/15 text-brand-leaf' },
   cancelado:   { label: 'Cancelado',   cls: 'bg-brand-red/15 text-brand-red' },
 };
