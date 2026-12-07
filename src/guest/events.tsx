@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Clock, MapPin } from 'lucide-react';
 import type { HotelEvent, Lang } from '../shared/types';
-import { eventPhase, money, relTime } from '../lib/utils';
+import { eventPhase, money, relTime, assetUrl } from '../lib/utils';
 import { t } from '../lib/i18n';
 import { cn } from '../shared/ui';
 
@@ -52,7 +52,7 @@ export function EventsBanner({ events, now, lang }: { events: HotelEvent[]; now:
     <div className="relative aspect-[4/4.6] w-full overflow-hidden rounded-[22px] bg-night text-white select-none"
       onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
       <AnimatePresence initial={false}>
-        <motion.img key={e.id} src={e.urlImagen} alt="" draggable={false}
+        <motion.img key={e.id} src={assetUrl(e.urlImagen)} alt="" draggable={false}
           initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
           transition={{ opacity: { duration: .6 }, scale: { duration: 6, ease: 'linear' } }}
           className="absolute inset-0 h-full w-full object-cover" />

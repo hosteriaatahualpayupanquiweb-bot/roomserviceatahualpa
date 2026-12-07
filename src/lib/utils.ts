@@ -82,3 +82,13 @@ export function useReveal<T extends HTMLElement>() {
 }
 
 export const haptic = (ms = 10) => { try { navigator.vibrate?.(ms); } catch { /* noop */ } };
+
+/** Prepends Vite's BASE_URL to root-relative public paths (for GitHub Pages subpaths). */
+export function assetUrl(src?: string): string | undefined {
+  if (!src) return src;
+  if (src.startsWith('/') && !src.startsWith('//')) {
+    const base = import.meta.env.BASE_URL || '/';
+    return base.replace(/\/$/, '') + src;
+  }
+  return src;
+}

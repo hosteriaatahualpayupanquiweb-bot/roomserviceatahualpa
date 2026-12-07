@@ -5,7 +5,7 @@ import { ShoppingBag, ArrowLeft, Plus, Minus, Check } from 'lucide-react';
 import { useCart, useLang, useToast } from '../lib/store';
 import { useCatalogo } from '../data/consultas';
 import { t } from '../lib/i18n';
-import { lineTotal, money } from '../lib/utils';
+import { lineTotal, money, assetUrl } from '../lib/utils';
 import type { Lang } from '../shared/types';
 import { cn } from '../shared/ui';
 
@@ -59,7 +59,7 @@ export function Img({ src, alt, className, imgClassName, eager }: { src?: string
     <div className={cn('relative overflow-hidden bg-paper-2', className)}>
       {!loaded && <div className="absolute inset-0 skeleton" />}
       {src && (
-        <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={() => setLoaded(true)}
+        <img src={assetUrl(src)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={() => setLoaded(true)}
           className={cn('h-full w-full object-cover transition-[opacity,transform] duration-700', loaded ? 'opacity-100' : 'opacity-0 scale-[1.02]', imgClassName)} />
       )}
     </div>
@@ -163,7 +163,7 @@ export function CartBar({ bottomOffset = 'bottom-0' }: { bottomOffset?: string }
           className={cn('pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[440px] px-4 pb-2', bottomOffset)}>
           <Link to="/cart" className={cn('pointer-events-auto flex items-center gap-3 rounded-2xl bg-brand-deep px-4 py-2.5 text-surface shadow-[0_14px_34px_-10px_rgba(107,30,26,.65)] transition active:scale-[.985]', bump && 'bump')}>
             <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-white/15 overflow-hidden">
-              {lastProduct?.urlImagen ? <img src={lastProduct.urlImagen} alt="" className="h-full w-full object-cover" /> : <ShoppingBag size={17} strokeWidth={1.8} />}
+              {lastProduct?.urlImagen ? <img src={assetUrl(lastProduct.urlImagen)} alt="" className="h-full w-full object-cover" /> : <ShoppingBag size={17} strokeWidth={1.8} />}
               <motion.span key={count} initial={{ scale: .4 }} animate={{ scale: 1 }} className="tnum absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-sun px-1 text-[10px] font-bold text-ink">{count}</motion.span>
             </span>
             <span className="flex-1 text-[14.5px] font-semibold">{t('viewOrder', lang)}</span>

@@ -37,7 +37,7 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route element={<GuestLayout />}>
           <Route path="/" element={<HomePage />} />

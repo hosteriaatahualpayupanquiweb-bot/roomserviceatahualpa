@@ -6,7 +6,7 @@ import { useAjustes, useCatalogo, useEventos, useHabitaciones } from '../../data
 import { obtenerHabitacionVisitante } from '../../data/servicios';
 import { useCart, useLang, useToast, itemKey } from '../../lib/store';
 import { t } from '../../lib/i18n';
-import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal } from '../../lib/utils';
+import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal, assetUrl } from '../../lib/utils';
 import { Img, LangSwitch, Logo } from '../components';
 import { DayProgramme, EventsBanner } from '../events';
 import { AvisoError, Cargando, cn } from '../../shared/ui';
@@ -185,7 +185,7 @@ export function HomePage() {
                 <button key={c.id} data-cat={c.id} onClick={() => jumpTo(c.id)}
                   className={cn('relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition',
                     isAct ? 'bg-brand-deep text-surface shadow-sm' : 'bg-paper text-ink-soft hover:bg-paper-2')}>
-                  {c.urlImagen && <img src={c.urlImagen} alt="" className="h-4 w-4 rounded-full object-cover" />}
+                  {c.urlImagen && <img src={assetUrl(c.urlImagen)} alt="" className="h-4 w-4 rounded-full object-cover" />}
                   <span>{c.name[lang]}</span>
                 </button>
               );
