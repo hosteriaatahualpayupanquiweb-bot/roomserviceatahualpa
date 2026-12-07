@@ -47,6 +47,7 @@ create table public.habitaciones (
 create table public.huespedes (
   id text primary key default gen_random_uuid()::text,
   nombre_completo text not null,
+  dni text,
   whatsapp text not null default '',
   email text,
   idioma public.idioma not null default 'es',

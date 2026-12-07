@@ -49,18 +49,18 @@ export const habitacionAFila = (r: Room) => ({
 /* ─────────────────────────── Huéspedes ─────────────────────────── */
 
 export interface FilaHuesped {
-  id: string; nombre_completo: string; whatsapp: string; email: string | null;
+  id: string; nombre_completo: string; dni: string | null; whatsapp: string; email: string | null;
   idioma: string; notas: string | null; creado_en?: string;
 }
 
 export const filaAHuesped = (f: FilaHuesped): Guest => ({
-  id: f.id, fullName: f.nombre_completo, whatsapp: f.whatsapp, email: f.email ?? undefined,
+  id: f.id, fullName: f.nombre_completo, dni: f.dni ?? undefined, whatsapp: f.whatsapp, email: f.email ?? undefined,
   language: (IDIOMAS.includes(f.idioma as Lang) ? f.idioma : 'es') as Lang,
   notes: f.notas ?? undefined, createdAt: iso(f.creado_en) ?? new Date().toISOString(),
 });
 
 export const huespedAFila = (g: Guest) => ({
-  id: g.id, nombre_completo: g.fullName, whatsapp: g.whatsapp, email: g.email ?? null,
+  id: g.id, nombre_completo: g.fullName, dni: g.dni ?? null, whatsapp: g.whatsapp, email: g.email ?? null,
   idioma: g.language, notas: g.notes ?? null,
 });
 

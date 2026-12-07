@@ -17,6 +17,7 @@ export type Room = {
 export type Guest = {
   id: string;
   fullName: string;
+  dni?: string;
   whatsapp: string;
   email?: string;
   language: Lang;
