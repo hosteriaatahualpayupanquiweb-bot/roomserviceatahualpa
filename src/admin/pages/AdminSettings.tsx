@@ -1,29 +1,28 @@
-import { useState } from 'react';
-import { Save, Download, Upload, RotateCcw, CheckCircle2 } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Textarea } from '../../shared/ui';
+import { useState, useEffect } from 'react';
+import { Save, CheckCircle2 } from 'lucide-react';
+import { useAjustes, useGuardarAjustes } from '../../data/consultas';
+import { AvisoError, Button, Card, Cargando, Input, Textarea } from '../../shared/ui';
+import type { Settings } from '../../shared/types';
 
 export function AdminSettings() {
-  const [s, setS] = useState(repo.getSettings());
+  const ajustes = useAjustes();
+  const guardarAjustes = useGuardarAjustes();
+  const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState('');
 
-  const save = () => { repo.saveSettings(s); setMsg('Configuración guardada'); setTimeout(() => setMsg(''), 2500); };
+  useEffect(() => {
+    if (ajustes.data && !s) setS(ajustes.data);
+  }, [ajustes.data, s]);
 
-  const exportAll = () => {
-    const blob = new Blob([repo.exportAll()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'backup-hosteria.json'; a.click();
-    URL.revokeObjectURL(url);
+  const save = async () => {
+    if (!s) return;
+    await guardarAjustes.mutateAsync(s);
+    setMsg('Configuración guardada');
+    setTimeout(() => setMsg(''), 2500);
   };
 
-  const importAll = (e: any) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { try { repo.importAll(r.result as string); setS(repo.getSettings()); setMsg('Datos importados'); } catch { setMsg('Error al importar'); } };
-    r.readAsText(f);
-  };
-
-  const reset = () => { if (confirm('¿Restablecer todos los datos a valores iniciales?')) { repo.reset(); window.location.reload(); } };
+  if (ajustes.isPending || !s) return <Cargando />;
+  if (ajustes.isError) return <AvisoError error={ajustes.error} onRetry={() => void ajustes.refetch()} />;
 
   return (
     <div className="space-y-5 max-w-5xl mx-auto">
@@ -111,18 +110,6 @@ export function AdminSettings() {
             <label className="eyebrow text-muted block mb-1">Nota legal / tiempo de entrega</label>
             <Textarea rows={2} value={s.legalText.es} onChange={(e: any) => setS({ ...s, legalText: { ...s.legalText, es: e.target.value } })} />
           </div>
-        </div>
-      </Card>
-
-      <Card className="p-5 space-y-3">
-        <h2 className="font-serif text-xl text-ink border-b border-line pb-2.5">Respaldo de datos</h2>
-        <div className="flex gap-2.5 flex-wrap">
-          <Button variant="ghost" onClick={exportAll}><Download size={15} /> Exportar todo (JSON)</Button>
-          <label className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-sun text-ink text-sm font-semibold cursor-pointer hover:bg-brand-terracotta hover:text-white transition">
-            <Upload size={15} /> Importar JSON
-            <input type="file" accept="application/json" onChange={importAll} className="hidden" />
-          </label>
-          <Button variant="danger" onClick={reset}><RotateCcw size={15} /> Restablecer datos</Button>
         </div>
       </Card>
     </div>

@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, X, Plus, Minus, Leaf, Clock, ChevronRight, DoorOpen } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
-import { itemKey, useCart, useLang, useToast } from '../../lib/store';
+import { useAjustes, useCatalogo, useEventos, useHabitaciones } from '../../data/consultas';
+import { obtenerHabitacionVisitante } from '../../data/servicios';
+import { useCart, useLang, useToast, itemKey } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal } from '../../lib/utils';
 import { Img, LangSwitch, Logo } from '../components';
 import { DayProgramme, EventsBanner } from '../events';
+import { AvisoError, Cargando, cn } from '../../shared/ui';
 import type { Product } from '../../shared/types';
-import { cn } from '../../shared/ui';
 
-type Status = 'loading' | 'ok' | 'invalid' | 'noroom';
+type Status = 'loading' | 'ok' | 'invalid' | 'noroom' | 'error';
 
 export function HomePage() {
   const { room } = useParams();
@@ -22,54 +22,74 @@ export function HomePage() {
   const now = useNow();
   const revealRef = useReveal<HTMLDivElement>();
 
-  const [status, setStatus] = useState<Status>('loading');
+  const catalogo = useCatalogo();
+  const ajustes = useAjustes();
+  const habitaciones = useHabitaciones();
+  const eventos = useEventos();
+
+  const cargando = catalogo.isPending || ajustes.isPending;
+  const conError = catalogo.isError || ajustes.isError;
+
+  const [status, setStatus] = useState<Status>(() => (room ? 'loading' : (cart.roomNumber ? 'ok' : 'noroom')));
   const [q, setQ] = useState('');
   const [roomPicker, setRoomPicker] = useState(false);
 
-  const sync = useRemoteRefresh(['categories', 'products', 'settings', 'rooms', 'stays', 'guests', 'events']);
-  const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), [sync]);
-  const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), [sync]);
-  const settings = repo.getSettings();
-  const rooms = useMemo(() => repo.getRooms().filter(r => r.active), [sync]);
+  const categorias = useMemo(
+    () => [...(catalogo.data?.categorias ?? [])].filter(c => c.active).sort((a, b) => a.sort - b.sort),
+    [catalogo.data],
+  );
+  const productos = useMemo(
+    () => [...(catalogo.data?.productos ?? [])].sort((a, b) => a.sort - b.sort),
+    [catalogo.data],
+  );
+  const settings = ajustes.data;
+  const rooms = habitaciones.data ?? [];
 
-  const [activeCat, setActiveCat] = useState(categories[0]?.id || '');
+  const [activeCat, setActiveCat] = useState('');
+  useEffect(() => { if (!activeCat && categorias[0]) setActiveCat(categorias[0].id); }, [categorias, activeCat]);
   const tabsRef = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
 
+  // Validación del link /r/:numero: RPC que trae la habitación y su estadía activa.
   useEffect(() => {
     if (!room) { setStatus(cart.roomNumber ? 'ok' : 'noroom'); return; }
-    const r = repo.getRooms().find(x => x.number === room);
-    if (!r || !r.active) { setStatus('invalid'); return; }
-    const stay = repo.getStays().find(s => s.roomId === r.id && s.status === 'active');
-    let gName = '';
-    if (stay) {
-      const g = repo.getGuests().find(x => x.id === stay.guestId);
-      if (g) { gName = g.fullName; if (g.language) useLang.getState().setLang(g.language); }
-    }
-    cart.setRoom(r.id, r.number, stay?.id, gName);
-    setStatus('ok');
+    let vivo = true;
+    setStatus('loading');
+    obtenerHabitacionVisitante(room)
+      .then(h => {
+        if (!vivo) return;
+        if (!h || !h.activa || h.estado === 'fuera') { setStatus('invalid'); return; }
+        const estancia = h.estancia ?? undefined;
+        if (estancia?.huesped_idioma && ['es', 'en', 'pt'].includes(estancia.huesped_idioma)) {
+          useLang.getState().setLang(estancia.huesped_idioma as 'es' | 'en' | 'pt');
+        }
+        cart.setRoom(h.id, h.numero, estancia?.id, estancia?.huesped_nombre ?? '');
+        setStatus('ok');
+      })
+      .catch(() => { if (vivo) setStatus('error'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room, sync]);
+  }, [room]);
 
-  // Today's events for banner + chronological schedule
-  const todayEvents = eventsForDay(repo.getEvents(), now);
+  // Eventos de hoy para el banner + grilla cronológica
+  const hoyEventos = eventsForDay(eventos.data ?? [], now);
   const bannerEvents = useMemo(() => {
-    const upcoming = todayEvents.filter(e => eventPhase(e, now).state !== 'done');
-    const list = upcoming.length ? upcoming : todayEvents;
+    const upcoming = hoyEventos.filter(e => eventPhase(e, now).state !== 'done');
+    const list = upcoming.length ? upcoming : hoyEventos;
     return [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
-  }, [todayEvents.length, Math.floor(now.getTime() / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoyEventos.length, Math.floor(now.getTime() / 60000)]);
 
-  const featured = useMemo(() => products.filter(p => p.available && p.featured), [products]);
+  const destacados = useMemo(() => productos.filter(p => p.available && p.featured), [productos]);
 
   const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const searching = q.trim().length > 0;
   const searchResults = useMemo(() => {
     if (!searching) return [];
     const nq = norm(q);
-    return products.filter(p => norm(p.name[lang] + ' ' + p.description[lang]).includes(nq));
-  }, [products, q, lang, searching]);
+    return productos.filter(p => norm(p.name[lang] + ' ' + p.description[lang]).includes(nq));
+  }, [productos, q, lang, searching]);
 
-  // Scroll-spy for category pills
+  // Scroll-spy para las píldoras de categoría
   useEffect(() => {
     if (searching) return;
     const io = new IntersectionObserver(entries => {
@@ -77,9 +97,9 @@ export function HomePage() {
       const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
       if (vis) setActiveCat(vis.target.id);
     }, { rootMargin: '-148px 0px -65% 0px' });
-    categories.forEach(c => { const el = document.getElementById(c.id); if (el) io.observe(el); });
+    categorias.forEach(c => { const el = document.getElementById(c.id); if (el) io.observe(el); });
     return () => io.disconnect();
-  }, [categories, searching]);
+  }, [categorias, searching]);
 
   useEffect(() => {
     const el = tabsRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCat}"]`);
@@ -93,7 +113,7 @@ export function HomePage() {
     setTimeout(() => { lock.current = false; }, 650);
   };
 
-  const open = isOpen(settings.roomServiceFrom, settings.roomServiceTo, now);
+  const open = isOpen(settings?.roomServiceFrom, settings?.roomServiceTo, now);
 
   const selectDemoRoom = (rNum: string) => {
     const r = rooms.find(x => x.number === rNum);
@@ -105,13 +125,22 @@ export function HomePage() {
     toast.show(`${t('room', lang)} ${r.number}`);
   };
 
+  if (cargando) return <div className="bg-surface"><Cargando /></div>;
+  if (conError) {
+    return (
+      <div className="bg-surface p-4">
+        <AvisoError error={catalogo.error ?? ajustes.error} onRetry={() => { void catalogo.refetch(); void ajustes.refetch(); }} />
+      </div>
+    );
+  }
+
   return (
     <div ref={revealRef} className="bg-surface">
-      {/* ───── Sticky Delivery Header (PedidosYa-style) ───── */}
+      {/* ───── Header pegajoso tipo delivery ───── */}
       <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-xl border-b border-line/80">
         <div className="motif-border motif-thin" />
 
-        {/* Brand + Room + Lang */}
+        {/* Marca + Habitación + Idioma */}
         <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
@@ -132,7 +161,7 @@ export function HomePage() {
           <LangSwitch />
         </div>
 
-        {/* Search input */}
+        {/* Buscador */}
         <div className="px-4 pb-2.5">
           <div className="flex h-10 items-center gap-2 rounded-xl bg-paper px-3.5 ring-1 ring-line focus-within:ring-brand-deep/40">
             <Search size={16} className="shrink-0 text-muted" />
@@ -147,10 +176,10 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Sticky Category Pills */}
+        {/* Píldoras de categoría */}
         {!searching && (
           <div ref={tabsRef} className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2.5">
-            {categories.map(c => {
+            {categorias.map(c => {
               const isAct = activeCat === c.id;
               return (
                 <button key={c.id} data-cat={c.id} onClick={() => jumpTo(c.id)}
@@ -165,6 +194,14 @@ export function HomePage() {
         )}
       </header>
 
+      {status === 'loading' && (
+        <div className="py-10 text-center text-sm text-muted animate-pulse">{t('cargando', lang)}</div>
+      )}
+      {status === 'error' && (
+        <div className="mx-4 mt-3 rounded-xl bg-brand-red/10 px-3.5 py-2.5 text-xs font-medium text-brand-red ring-1 ring-brand-red/20">
+          {t('errorCarga', lang)} · <button className="underline" onClick={() => { setStatus('loading'); obtenerHabitacionVisitante(room ?? '').then(() => setStatus('ok')).catch(() => setStatus('error')); }}>{t('reintentar', lang)}</button>
+        </div>
+      )}
       {status === 'invalid' && (
         <div className="mx-4 mt-3 rounded-xl bg-brand-red/10 px-3.5 py-2.5 text-xs font-medium text-brand-red ring-1 ring-brand-red/20">
           {t('roomUnavailable', lang)}. {t('bookAtReception', lang)}.
@@ -181,28 +218,28 @@ export function HomePage() {
         </div>
       ) : (
         <>
-          {/* ───── 1. Immediate Room Service Quick-Order Strip ───── */}
-          {featured.length > 0 && (
+          {/* ───── 1. Favoritos de la casa (tira de pedido rápido) ───── */}
+          {destacados.length > 0 && (
             <section className="pt-4">
               <div className="flex items-baseline justify-between px-4 mb-2.5">
                 <div>
                   <span className="eyebrow !text-[10px] text-brand-terracotta">Room Service · Perdido en las Cerrazones</span>
                   <h2 className="font-serif text-[21px] font-medium leading-tight">{t('houseFavourites', lang)}</h2>
                 </div>
-                <button onClick={() => categories[0] && jumpTo(categories[0].id)} className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand-deep">
+                <button onClick={() => categorias[0] && jumpTo(categorias[0].id)} className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand-deep">
                   {t('viewMenu', lang)} <ChevronRight size={14} />
                 </button>
               </div>
               <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 scroll-px-4">
-                {featured.map(p => (
+                {destacados.map(p => (
                   <FeaturedCard key={p.id} p={p} />
                 ))}
               </div>
             </section>
           )}
 
-          {/* ───── 2. Hoy en la hostería (Banner + Grilla cronológica) ───── */}
-          {todayEvents.length > 0 && (
+          {/* ───── 2. Hoy en la hostería ───── */}
+          {hoyEventos.length > 0 && (
             <section className="px-4 pt-6 space-y-3">
               <div className="flex items-baseline justify-between">
                 <div>
@@ -219,15 +256,15 @@ export function HomePage() {
               <EventsBanner events={bannerEvents} now={now} lang={lang} />
 
               <div className="rounded-[22px] bg-paper px-4 py-1 ring-1 ring-line/70">
-                <DayProgramme events={todayEvents.slice(0, 4)} now={now} lang={lang} />
+                <DayProgramme events={hoyEventos.slice(0, 4)} now={now} lang={lang} />
               </div>
             </section>
           )}
 
-          {/* ───── 3. Full Menu Sections (Inline Ordering) ───── */}
+          {/* ───── 3. Carta completa por secciones ───── */}
           <div className="px-4 pt-2">
-            {categories.map(c => {
-              const items = products.filter(p => p.categoryId === c.id);
+            {categorias.map(c => {
+              const items = productos.filter(p => p.categoryId === c.id);
               if (!items.length) return null;
               const catOpen = isOpen(c.availableFrom, c.availableTo, now);
               return (
@@ -251,11 +288,11 @@ export function HomePage() {
             })}
           </div>
 
-          <p className="px-4 pt-8 pb-4 text-center text-[11.5px] leading-relaxed text-muted">{settings.legalText?.[lang]}</p>
+          <p className="px-4 pt-8 pb-4 text-center text-[11.5px] leading-relaxed text-muted">{settings?.legalText?.[lang]}</p>
         </>
       )}
 
-      {/* Room Picker Bottom Sheet (for demo / changing room) */}
+      {/* Selector de habitación (hoja inferior) */}
       <AnimatePresence>
         {roomPicker && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -269,7 +306,7 @@ export function HomePage() {
                 <button onClick={() => setRoomPicker(false)} className="grid h-8 w-8 place-items-center rounded-full bg-paper"><X size={16} /></button>
               </div>
               <div className="grid grid-cols-5 gap-2">
-                {rooms.map(r => (
+                {rooms.filter(r => r.active).map(r => (
                   <button key={r.id} onClick={() => selectDemoRoom(r.number)}
                     className={cn('h-11 rounded-xl font-semibold text-sm ring-1 transition active:scale-95',
                       cart.roomNumber === r.number ? 'bg-brand-deep text-surface ring-brand-deep' : 'bg-paper text-ink ring-line hover:bg-paper-2')}>
@@ -289,7 +326,7 @@ function FeaturedCard({ p }: { p: Product }) {
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
-  const plainKey = itemKey(p.id, [], undefined);
+  const plainKey = itemKey(p.id);
   const plainItem = cart.items.find(i => i.key === plainKey);
 
   const inc = (e: React.MouseEvent) => {
@@ -301,7 +338,7 @@ function FeaturedCard({ p }: { p: Product }) {
   const dec = (e: React.MouseEvent) => {
     e.preventDefault();
     if (!plainItem) return;
-    cart.updateQty(plainKey, plainItem.qty - 1);
+    cart.updateQty(plainItem.key, plainItem.qty - 1);
     haptic();
   };
 
@@ -337,7 +374,7 @@ function DishRow({ p }: { p: Product }) {
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
-  const plainKey = itemKey(p.id, [], undefined);
+  const plainKey = itemKey(p.id);
   const plainItem = cart.items.find(i => i.key === plainKey);
   const totalInCart = cart.items.filter(i => i.productId === p.id).reduce((a, b) => a + b.qty, 0);
 
@@ -349,7 +386,7 @@ function DishRow({ p }: { p: Product }) {
   const dec = (e: React.MouseEvent) => {
     e.preventDefault();
     if (!plainItem) return;
-    cart.updateQty(plainKey, plainItem.qty - 1);
+    cart.updateQty(plainItem.key, plainItem.qty - 1);
     haptic();
   };
 

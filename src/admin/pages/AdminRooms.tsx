@@ -1,66 +1,60 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { BedDouble, Plus, Users, Pencil, Trash2, LogIn, LogOut, QrCode, Check, Sparkles } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Select, Modal, cn } from '../../shared/ui';
-import type { Room, Guest, Stay, RoomStatus } from '../../shared/types';
+import {
+  useActualizarHabitacion, useCheckIn, useCheckOut, useEliminarHabitacion,
+  useEstadias, useGuardarHabitacion, useHabitaciones, useHuespedes,
+} from '../../data/consultas';
+import { AvisoError, Button, Card, Cargando, Input, Select, Modal, cn } from '../../shared/ui';
+import type { Room, Guest, RoomStatus } from '../../shared/types';
 
 const STATUS_META: Record<RoomStatus, { label: string; badge: string; bar: string }> = {
-  free:        { label: 'Libre',         badge: 'bg-brand-leaf/15 text-brand-leaf',  bar: 'bg-brand-leaf' },
-  occupied:    { label: 'Ocupada',       badge: 'bg-brand-deep text-white',         bar: 'bg-brand-deep' },
-  cleaning:    { label: 'Limpieza',      badge: 'bg-brand-sun/35 text-ink',         bar: 'bg-brand-sun' },
-  maintenance: { label: 'Mantenimiento', badge: 'bg-brand-red/15 text-brand-red',   bar: 'bg-brand-red' },
-  out:         { label: 'Fuera serv.',   badge: 'bg-paper-2 text-muted',            bar: 'bg-muted' },
+  libre:         { label: 'Libre',         badge: 'bg-brand-leaf/15 text-brand-leaf',  bar: 'bg-brand-leaf' },
+  ocupada:       { label: 'Ocupada',       badge: 'bg-brand-deep text-white',         bar: 'bg-brand-deep' },
+  limpieza:      { label: 'Limpieza',      badge: 'bg-brand-sun/35 text-ink',         bar: 'bg-brand-sun' },
+  mantenimiento: { label: 'Mantenimiento', badge: 'bg-brand-red/15 text-brand-red',   bar: 'bg-brand-red' },
+  fuera:         { label: 'Fuera serv.',   badge: 'bg-paper-2 text-muted',            bar: 'bg-muted' },
 };
 
 export function AdminRooms() {
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [guests, setGuests] = useState<Guest[]>([]);
-  const [stays, setStays] = useState<Stay[]>([]);
+  const habitaciones = useHabitaciones();
+  const huespedes = useHuespedes();
+  const estadias = useEstadias();
+  const rooms = habitaciones.data ?? [];
+  const guests = huespedes.data ?? [];
+  const stays = estadias.data ?? [];
+
+  const guardarRoom = useGuardarHabitacion();
+  const actualizarRoom = useActualizarHabitacion();
+  const eliminarRoom = useEliminarHabitacion();
+  const mutCheckIn = useCheckIn();
+  const mutCheckOut = useCheckOut();
+
   const [filter, setFilter] = useState<'all' | RoomStatus>('all');
   const [editing, setEditing] = useState<Room | null>(null);
   const [checkinRoom, setCheckinRoom] = useState<Room | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const reload = () => { setRooms(repo.getRooms()); setGuests(repo.getGuests()); setStays(repo.getStays()); };
-  useEffect(reload, []);
-
   const saveRoom = (r: Room) => {
-    const list = rooms.map(x => x.id === r.id ? r : x);
-    if (!rooms.find(x => x.id === r.id)) list.push(r);
-    repo.saveRooms(list); reload(); setEditing(null);
+    guardarRoom.mutate(r, { onSuccess: () => setEditing(null) });
   };
 
   const removeRoom = (id: string) => {
     if (!confirm('¿Eliminar esta habitación?')) return;
-    repo.saveRooms(rooms.filter(r => r.id !== id)); reload();
+    eliminarRoom.mutate(id);
   };
 
-  const activeStay = (roomId: string) => stays.find(s => s.roomId === roomId && s.status === 'active');
+  const activeStay = (roomId: string) => stays.find(s => s.roomId === roomId && s.status === 'activa');
 
-  const doCheckin = (roomId: string, guestId: string, notes?: string) => {
-    const stay: Stay = { id: 'stay_' + Date.now(), roomId, guestId, checkIn: new Date().toISOString(), status: 'active', notes };
-    repo.saveStays([...stays, stay]);
-    repo.saveRooms(rooms.map(r => r.id === roomId ? { ...r, status: 'occupied' } : r));
-    reload(); setCheckinRoom(null);
+  const doCheckin = (args: { habitacionId: string; huespedId?: string; nombre?: string; whatsapp?: string; notas?: string }) => {
+    mutCheckIn.mutate(args, { onSuccess: () => setCheckinRoom(null) });
   };
 
   const doCheckout = (roomId: string) => {
-    const stay = activeStay(roomId);
-    if (stay) {
-      repo.saveStays(stays.map(s => s.id === stay.id ? { ...s, status: 'checked_out', checkOut: new Date().toISOString() } : s));
-    }
-    repo.saveRooms(rooms.map(r => r.id === roomId ? { ...r, status: 'cleaning' } : r));
-    reload();
+    mutCheckOut.mutate(roomId);
   };
 
   const markFree = (roomId: string) => {
-    repo.saveRooms(rooms.map(r => r.id === roomId ? { ...r, status: 'free' } : r));
-    reload();
-  };
-
-  const newGuestQuick = (name: string, whatsapp: string) => {
-    const g: Guest = { id: 'g_' + Date.now(), fullName: name, whatsapp, language: 'es', createdAt: new Date().toISOString() };
-    repo.saveGuests([...guests, g]); reload(); return g.id;
+    actualizarRoom.mutate({ id: roomId, cambio: { status: 'libre' } });
   };
 
   const copyQrLink = async (r: Room) => {
@@ -72,6 +66,13 @@ export function AdminRooms() {
 
   const filtered = filter === 'all' ? rooms : rooms.filter(r => r.status === filter);
 
+  const cargando = habitaciones.isPending || huespedes.isPending || estadias.isPending;
+  const conError = habitaciones.isError || huespedes.isError || estadias.isError;
+
+  if (cargando) return <Cargando />;
+  if (conError) return <AvisoError error={habitaciones.error ?? huespedes.error ?? estadias.error}
+    onRetry={() => { void habitaciones.refetch(); void huespedes.refetch(); void estadias.refetch(); }} />;
+
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -79,14 +80,14 @@ export function AdminRooms() {
           <div className="eyebrow text-brand-terracotta">Alojamiento</div>
           <h1 className="font-serif text-3xl text-ink">Habitaciones</h1>
         </div>
-        <Button onClick={() => setEditing({ id: 'room_' + Date.now(), number: '', type: 'doble', capacity: 2, floor: 1, active: true, status: 'free' })}>
+        <Button onClick={() => setEditing({ id: '', number: '', type: 'doble', capacity: 2, floor: 1, active: true, status: 'libre' })}>
           <Plus size={16} /> Nueva habitación
         </Button>
       </div>
 
-      {/* Filter Pills */}
+      {/* Píldoras de filtro */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {(['all', 'occupied', 'free', 'cleaning', 'maintenance'] as const).map(st => {
+        {(['all', 'ocupada', 'libre', 'limpieza', 'mantenimiento'] as const).map(st => {
           const count = st === 'all' ? rooms.length : rooms.filter(r => r.status === st).length;
           const label = st === 'all' ? 'Todas' : STATUS_META[st].label;
           return (
@@ -103,7 +104,7 @@ export function AdminRooms() {
         {filtered.map(r => {
           const stay = activeStay(r.id);
           const guest = stay ? guests.find(g => g.id === stay.guestId) : null;
-          const meta = STATUS_META[r.status] || STATUS_META.free;
+          const meta = STATUS_META[r.status] || STATUS_META.libre;
           return (
             <Card key={r.id} className="overflow-hidden flex flex-col justify-between transition hover:shadow-md">
               <div>
@@ -144,17 +145,17 @@ export function AdminRooms() {
 
               <div className="flex items-center justify-between gap-2 border-t border-line bg-paper/40 px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  {r.status === 'free' && (
+                  {r.status === 'libre' && (
                     <Button variant="secondary" className="!px-3 !py-1.5 !text-xs" onClick={() => setCheckinRoom(r)}>
                       <LogIn size={13} /> Check-in
                     </Button>
                   )}
-                  {r.status === 'occupied' && (
+                  {r.status === 'ocupada' && (
                     <Button variant="ghost" className="!px-3 !py-1.5 !text-xs" onClick={() => doCheckout(r.id)}>
                       <LogOut size={13} /> Check-out
                     </Button>
                   )}
-                  {r.status === 'cleaning' && (
+                  {r.status === 'limpieza' && (
                     <Button variant="ghost" className="!px-3 !py-1.5 !text-xs text-brand-leaf" onClick={() => markFree(r.id)}>
                       <Sparkles size={13} /> Lista
                     </Button>
@@ -182,17 +183,17 @@ export function AdminRooms() {
       </div>
 
       <Modal open={!!editing} onClose={() => setEditing(null)} subtitle="Configuración" title={editing?.number ? `Habitación ${editing.number}` : 'Nueva habitación'}>
-        {editing && <RoomForm room={editing} onSave={saveRoom} onCancel={() => setEditing(null)} />}
+        {editing && <RoomForm room={editing} onSave={saveRoom} onCancel={() => setEditing(null)} guardando={guardarRoom.isPending} />}
       </Modal>
 
       <Modal open={!!checkinRoom} onClose={() => setCheckinRoom(null)} subtitle="Recepción" title={checkinRoom ? `Check-in · Hab. ${checkinRoom.number}` : 'Check-in'}>
-        {checkinRoom && <CheckinForm room={checkinRoom} guests={guests} onNewGuest={newGuestQuick} onCheckin={doCheckin} onCancel={() => setCheckinRoom(null)} />}
+        {checkinRoom && <CheckinForm room={checkinRoom} guests={guests} onCheckin={doCheckin} onCancel={() => setCheckinRoom(null)} enviando={mutCheckIn.isPending} error={mutCheckIn.error} />}
       </Modal>
     </div>
   );
 }
 
-function RoomForm({ room, onSave, onCancel }: any) {
+function RoomForm({ room, onSave, onCancel, guardando }: any) {
   const [r, setR] = useState(room);
   return (
     <div className="space-y-4">
@@ -225,9 +226,9 @@ function RoomForm({ room, onSave, onCancel }: any) {
       <div>
         <label className="eyebrow text-muted block mb-1">Estado</label>
         <Select value={r.status} onChange={(e: any) => setR({ ...r, status: e.target.value })}>
-          <option value="free">Libre</option><option value="occupied">Ocupada</option>
-          <option value="cleaning">Limpieza</option><option value="maintenance">Mantenimiento</option>
-          <option value="out">Fuera de servicio</option>
+          <option value="libre">Libre</option><option value="ocupada">Ocupada</option>
+          <option value="limpieza">Limpieza</option><option value="mantenimiento">Mantenimiento</option>
+          <option value="fuera">Fuera de servicio</option>
         </Select>
       </div>
 
@@ -238,13 +239,13 @@ function RoomForm({ room, onSave, onCancel }: any) {
 
       <div className="flex gap-2 justify-end pt-2 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(r)}>Guardar habitación</Button>
+        <Button onClick={() => onSave(r)} disabled={guardando || !r.number.trim()}>Guardar habitación</Button>
       </div>
     </div>
   );
 }
 
-function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
+function CheckinForm({ room, guests, onCheckin, onCancel, enviando, error }: any) {
   const [mode, setMode] = useState<'existing' | 'new'>(guests.length ? 'existing' : 'new');
   const [guestId, setGuestId] = useState(guests[0]?.id ?? '');
   const [name, setName] = useState('');
@@ -252,13 +253,13 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
   const [notes, setNotes] = useState('');
 
   const submit = () => {
-    let gid = guestId;
     if (mode === 'new') {
       if (!name.trim()) return;
-      gid = onNewGuest(name.trim(), whatsapp.trim());
+      onCheckin({ habitacionId: room.id, nombre: name.trim(), whatsapp: whatsapp.trim(), notas: notes });
+      return;
     }
-    if (!gid) return;
-    onCheckin(room.id, gid, notes);
+    if (!guestId) return;
+    onCheckin({ habitacionId: room.id, huespedId: guestId, notas: notes });
   };
 
   return (
@@ -303,9 +304,11 @@ function CheckinForm({ room, guests, onNewGuest, onCheckin, onCancel }: any) {
         <Input placeholder="Ej: Check-out tardío, alergias…" value={notes} onChange={(e: any) => setNotes(e.target.value)} />
       </div>
 
+      {error && <p className="text-xs font-semibold text-brand-red">{String(error)}</p>}
+
       <div className="flex gap-2 justify-end pt-2 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={submit}>Confirmar Check-in</Button>
+        <Button onClick={submit} disabled={enviando}>{enviando ? 'Registrando…' : 'Confirmar Check-in'}</Button>
       </div>
     </div>
   );

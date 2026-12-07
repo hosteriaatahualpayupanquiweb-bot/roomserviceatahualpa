@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { repo } from '../../data/storage/repository';
+import { usePedidos } from '../../data/consultas';
 import { Button, Card, Input } from '../../shared/ui';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -15,7 +15,8 @@ export function AdminReports() {
   const [tab, setTab] = useState<Tab>('overview');
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const orders = repo.getOrders().filter(o => o.status !== 'cancelado');
+  const pedidos = usePedidos();
+  const orders = useMemo(() => (pedidos.data ?? []).filter(o => o.status !== 'cancelado'), [pedidos.data]);
   const filtered = useMemo(() => orders.filter(o => {
     const d = parseISO(o.createdAt);
     return isWithinInterval(d, { start: startOfDay(parseISO(from)), end: endOfDay(parseISO(to)) });
@@ -44,7 +45,7 @@ export function AdminReports() {
         {tabs.map(t => <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-sm ${tab === t.id ? 'bg-brand-deep text-white' : 'bg-card text-brand-deep'}`}>{t.label}</button>)}
       </div>
 
-      {tab === 'overview' && <Overview orders={filtered} />}
+      {tab === 'overview' && <Overview orders={filtered} canceledCount={(pedidos.data ?? []).filter(o => o.status === 'cancelado').length} />}
       {tab === 'period' && <ByPeriod orders={filtered} />}
       {tab === 'room' && <ByRoom orders={filtered} />}
       {tab === 'guest' && <ByGuest orders={filtered} />}
@@ -56,7 +57,7 @@ export function AdminReports() {
   );
 }
 
-function Overview({ orders }: any) {
+function Overview({ orders, canceledCount }: any) {
   const revenue = orders.reduce((a: number, b: any) => a + b.total, 0);
   const count = orders.length;
   const avg = count ? Math.round(revenue / count) : 0;
@@ -73,7 +74,7 @@ function Overview({ orders }: any) {
       <KPI label="Propina total" value={`$${tip.toLocaleString('es-AR')}`} />
       <KPI label="Cargo servicio" value={`$${fee.toLocaleString('es-AR')}`} />
       <KPI label="Pedido más alto" value={`$${max.toLocaleString('es-AR')}`} />
-      <KPI label="Cancelados" value={repo.getOrders().filter((o: any) => o.status === 'cancelado').length} />
+      <KPI label="Cancelados" value={canceledCount} />
     </div>
   );
 }

@@ -114,6 +114,8 @@ export type OrderStatus = 'pendiente' | 'aceptado' | 'preparacion' | 'camino' | 
 
 export type Order = {
   id: string;
+  /** Token secreto de un solo uso: el huésped sigue su pedido con /confirm/:token. */
+  token?: string;
   roomId: string;
   roomNumber: string;
   stayId?: string;

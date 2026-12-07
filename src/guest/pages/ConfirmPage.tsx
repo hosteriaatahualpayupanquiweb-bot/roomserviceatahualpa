@@ -1,15 +1,15 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Check, ChefHat, Truck, PackageCheck, Clock } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useAjustes, usePedido } from '../../data/consultas';
 import { useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { buildWhatsappMessage, whatsappUrl } from '../../lib/whatsapp';
 import { money } from '../../lib/utils';
 import { PriceLine, WhatsAppIcon } from '../components';
-import type { OrderStatus } from '../../shared/types';
+import { AvisoError, Cargando } from '../../shared/ui';
 import { cn } from '../../shared/ui';
+import type { OrderStatus } from '../../shared/types';
 
 const STEPS: { key: OrderStatus; labelKey: string; icon: typeof Check }[] = [
   { key: 'pendiente', labelKey: 'orderReceived', icon: Clock },
@@ -19,11 +19,15 @@ const STEPS: { key: OrderStatus; labelKey: string; icon: typeof Check }[] = [
 ];
 
 export function ConfirmPage() {
-  const { orderId } = useParams();
+  const { token = '' } = useParams();
   const { lang } = useLang();
-  useRemoteRefresh(['orders', 'settings']);
-  const order = repo.getOrders().find(o => o.id === orderId);
-  const settings = repo.getSettings();
+  const pedido = usePedido(token);
+  const ajustes = useAjustes();
+  const order = pedido.data ?? undefined;
+  const settings = ajustes.data;
+
+  if (pedido.isPending) return <Cargando />;
+  if (pedido.isError) return <AvisoError error={pedido.error} onRetry={() => void pedido.refetch()} />;
 
   const stepIndex = !order ? 0
     : order.status === 'entregado' ? 3
@@ -35,7 +39,7 @@ export function ConfirmPage() {
     <div className="min-h-dvh bg-surface px-5 pb-12 pt-10">
       <div className="motif-border motif-thin -mx-5 -mt-10 mb-8" />
 
-      {/* Animated Confirmation Header */}
+      {/* Encabezado de confirmación animado */}
       <div className="text-center">
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 22 }}
           className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-leaf text-white shadow-lg">
@@ -49,7 +53,7 @@ export function ConfirmPage() {
         )}
       </div>
 
-      {/* 4-Step Tracker */}
+      {/* Seguimiento en 4 pasos */}
       <div className="mt-8 rounded-2xl bg-paper p-4 ring-1 ring-line">
         <div className="grid grid-cols-4 gap-1">
           {STEPS.map((s, idx) => {
@@ -70,7 +74,7 @@ export function ConfirmPage() {
         </div>
       </div>
 
-      {/* Order Summary */}
+      {/* Resumen del pedido */}
       {order && (
         <div className="mt-5 rounded-2xl bg-paper/60 p-4 ring-1 ring-line space-y-2.5">
           <div className="eyebrow text-muted">{t('orderNo', lang)} #{order.id.slice(-5)}</div>
@@ -88,9 +92,9 @@ export function ConfirmPage() {
         </div>
       )}
 
-      {/* Actions */}
+      {/* Acciones */}
       <div className="mt-6 space-y-3">
-        {order && (
+        {order && settings && (
           <a href={whatsappUrl(settings.whatsappNumber, buildWhatsappMessage(order, lang))} target="_blank" rel="noreferrer"
             className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6F43]/10 text-[13.5px] font-semibold text-[#1F6F43] ring-1 ring-[#1F6F43]/25 transition active:scale-[.98]">
             <WhatsAppIcon size={16} />

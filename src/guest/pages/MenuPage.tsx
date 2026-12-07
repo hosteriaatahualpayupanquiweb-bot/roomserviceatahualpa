@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, X, Plus, Leaf, Clock, ShoppingBag } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useAjustes, useCatalogo } from '../../data/consultas';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, isOpen, money, useNow } from '../../lib/utils';
@@ -15,11 +14,18 @@ export function MenuPage() {
   const { lang } = useLang();
   const { hash } = useLocation();
   const now = useNow();
-  const sync = useRemoteRefresh(['categories', 'products', 'settings']);
-  const categories = useMemo(() => repo.getCategories().filter(c => c.active).sort((a, b) => a.sort - b.sort), [sync]);
-  const products = useMemo(() => repo.getProducts().sort((a, b) => a.sort - b.sort), [sync]);
+  const catalogo = useCatalogo();
+  const ajustes = useAjustes();
+  const categories = useMemo(
+    () => [...(catalogo.data?.categorias ?? [])].filter(c => c.active).sort((a, b) => a.sort - b.sort),
+    [catalogo.data],
+  );
+  const products = useMemo(
+    () => [...(catalogo.data?.productos ?? [])].sort((a, b) => a.sort - b.sort),
+    [catalogo.data],
+  );
   const { count: cartCount } = useCartTotals();
-  const settings = repo.getSettings();
+  const settings = ajustes.data;
   const [active, setActive] = useState(categories[0]?.id);
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
@@ -54,7 +60,7 @@ export function MenuPage() {
   };
   useEffect(() => { if (hash) setTimeout(() => jump(hash.slice(1), false), 60); }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = isOpen(settings.roomServiceFrom, settings.roomServiceTo, now);
+  const open = isOpen(settings?.roomServiceFrom, settings?.roomServiceTo, now);
 
   return (
     <div>
@@ -107,7 +113,7 @@ export function MenuPage() {
             <h1 className="font-serif text-[38px] leading-none font-light tracking-tight">La carta</h1>
             <div className="mt-3 flex items-center gap-2 text-[13px] text-muted">
               <span className={`h-2 w-2 rounded-full ${open ? 'bg-[#4E9A53] animate-pulse-dot' : 'bg-muted/50'}`} />
-              {open ? `${t('kitchenOpen', lang)} · ${t('until', lang)} ${settings.roomServiceTo}` : t('closedNotice', lang)}
+              {open ? `${t('kitchenOpen', lang)} · ${t('until', lang)} ${settings?.roomServiceTo ?? '01:00'}` : t('closedNotice', lang)}
             </div>
           </div>
           {categories.map(c => {
@@ -126,7 +132,7 @@ export function MenuPage() {
               </section>
             );
           })}
-          <p className="px-5 pt-10 text-center text-[12px] leading-relaxed text-muted">{settings.legalText?.[lang]}</p>
+          <p className="px-5 pt-10 text-center text-[12px] leading-relaxed text-muted">{settings?.legalText?.[lang]}</p>
         </>
       )}
     </div>

@@ -178,7 +178,7 @@ export interface FilaPedido {
 }
 
 export const filaAPedido = (f: FilaPedido): Order => ({
-  id: f.id,
+  id: f.id, token: f.token,
   roomId: f.habitacion_id ?? '', roomNumber: f.numero, stayId: f.estancia_id ?? undefined,
   guestName: f.nombre_huesped ?? undefined,
   items: (f.pedido_items ?? []).map(i => ({

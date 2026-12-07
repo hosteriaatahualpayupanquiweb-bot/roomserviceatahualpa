@@ -7,8 +7,9 @@ import {
   BedDouble, Receipt, DollarSign, Crown, Clock, CheckCircle2,
   ArrowUpRight, UtensilsCrossed, Users, Sparkles, Banknote,
 } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
+import { useCambiarEstadoPedido, useCatalogo, useEstadias, useHabitaciones, useHuespedes, usePedidos } from '../../data/consultas';
 import { money, useNow } from '../../lib/utils';
+import { AvisoError, Cargando } from '../../shared/ui';
 import type { Order, OrderStatus } from '../../shared/types';
 import { cn } from '../../shared/ui';
 
@@ -22,23 +23,30 @@ const STATUS_META: Record<OrderStatus, { label: string; cls: string; next?: Orde
 };
 
 const ROOM_STYLE: Record<string, { label: string; badge: string; card: string }> = {
-  occupied:    { label: 'Ocupada',       badge: 'bg-brand-deep text-white',       card: 'bg-brand-deep/[.05] border-brand-deep/30' },
-  free:        { label: 'Libre',         badge: 'bg-brand-leaf/15 text-brand-leaf', card: 'bg-white border-line' },
-  cleaning:    { label: 'Limpieza',      badge: 'bg-brand-sun/25 text-ink',        card: 'bg-brand-sun/10 border-brand-sun/40' },
-  maintenance: { label: 'Mantenimiento', badge: 'bg-brand-red/15 text-brand-red',  card: 'bg-brand-red/5 border-brand-red/25' },
-  out:         { label: 'Fuera serv.',   badge: 'bg-muted/20 text-muted',          card: 'bg-paper border-line opacity-60' },
+  ocupada:       { label: 'Ocupada',       badge: 'bg-brand-deep text-white',       card: 'bg-brand-deep/[.05] border-brand-deep/30' },
+  libre:         { label: 'Libre',         badge: 'bg-brand-leaf/15 text-brand-leaf', card: 'bg-white border-line' },
+  limpieza:      { label: 'Limpieza',      badge: 'bg-brand-sun/25 text-ink',        card: 'bg-brand-sun/10 border-brand-sun/40' },
+  mantenimiento: { label: 'Mantenimiento', badge: 'bg-brand-red/15 text-brand-red',  card: 'bg-brand-red/5 border-brand-red/25' },
+  fuera:         { label: 'Fuera serv.',   badge: 'bg-muted/20 text-muted',          card: 'bg-paper border-line opacity-60' },
 };
 
 export function AdminDashboard() {
   const now = useNow(4000);
-  const [, setTick] = useState(0);
   const [chartMode, setChartMode] = useState<'hours' | 'days'>('hours');
 
-  const rooms = repo.getRooms();
-  const guests = repo.getGuests();
-  const stays = repo.getStays();
-  const products = repo.getProducts();
-  const orders = repo.getOrders();
+  const habitaciones = useHabitaciones();
+  const huespedes = useHuespedes();
+  const estadias = useEstadias();
+  const catalogo = useCatalogo();
+  const pedidos = usePedidos();
+
+  const rooms = habitaciones.data ?? [];
+  const guests = huespedes.data ?? [];
+  const stays = estadias.data ?? [];
+  const products = catalogo.data?.productos ?? [];
+  const orders = pedidos.data ?? [];
+
+  const cambiarEstado = useCambiarEstadoPedido();
 
   const todayIso = now.toLocaleDateString('sv-SE');
 
@@ -62,14 +70,14 @@ export function AdminDashboard() {
   // Rooms with active stays or occupied status
   const activeStaysByRoom = useMemo(() => {
     const map = new Map<string, { guestName: string; checkIn: string }>();
-    for (const s of stays.filter(x => x.status === 'active')) {
+    for (const s of stays.filter(x => x.status === 'activa')) {
       const g = guests.find(x => x.id === s.guestId);
       map.set(s.roomId, { guestName: g?.fullName || 'Huésped registrado', checkIn: s.checkIn });
     }
     return map;
   }, [stays, guests]);
 
-  const occupiedRooms = rooms.filter(r => r.status === 'occupied' || activeStaysByRoom.has(r.id));
+  const occupiedRooms = rooms.filter(r => r.status === 'ocupada' || activeStaysByRoom.has(r.id));
   const occPct = rooms.length ? Math.round((occupiedRooms.length / rooms.length) * 100) : 0;
 
   // Hourly chart (today)
@@ -133,18 +141,23 @@ export function AdminDashboard() {
   }, [activeOrders, activeStaysByRoom]);
 
   const advanceOrder = (order: Order, next: OrderStatus) => {
-    const all = repo.getOrders().map(o => o.id === order.id ? {
-      ...o,
-      status: next,
-      acceptedAt: next === 'aceptado' || next === 'preparacion' ? (o.acceptedAt || new Date().toISOString()) : o.acceptedAt,
-      deliveredAt: next === 'entregado' ? new Date().toISOString() : o.deliveredAt,
-    } : o);
-    repo.saveOrders(all);
-    setTick(t => t + 1);
+    cambiarEstado.mutate({ id: order.id, cambio: {
+      estado: next,
+      aceptadoEn: (next === 'aceptado' || next === 'preparacion') ? (order.acceptedAt ?? new Date().toISOString()) : undefined,
+      entregadoEn: next === 'entregado' ? (order.deliveredAt ?? new Date().toISOString()) : undefined,
+    } });
   };
 
   const chartSeries: { label: string; pedidos: number; ingresos: number }[] = chartMode === 'hours' ? hourlyData : dailyData;
   const chartXKey = 'label';
+
+  if (habitaciones.isPending || huespedes.isPending || estadias.isPending || catalogo.isPending || pedidos.isPending) {
+    return <Cargando />;
+  }
+  if (habitaciones.isError || huespedes.isError || estadias.isError || catalogo.isError || pedidos.isError) {
+    return <AvisoError error={habitaciones.error ?? huespedes.error ?? estadias.error ?? catalogo.error ?? pedidos.error}
+      onRetry={() => { void habitaciones.refetch(); void huespedes.refetch(); void estadias.refetch(); void catalogo.refetch(); void pedidos.refetch(); }} />;
+  }
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -217,8 +230,8 @@ export function AdminDashboard() {
               <div className="h-full rounded-full bg-brand-leaf transition-all duration-500" style={{ width: `${occPct}%` }} />
             </div>
             <div className="flex justify-between text-[11px] text-muted">
-              <span>{rooms.filter(r => r.status === 'free').length} libres</span>
-              <span>{rooms.filter(r => r.status === 'cleaning').length} limpieza</span>
+              <span>{rooms.filter(r => r.status === 'libre').length} libres</span>
+              <span>{rooms.filter(r => r.status === 'limpieza').length} limpieza</span>
             </div>
           </div>
         </div>
@@ -338,8 +351,8 @@ export function AdminDashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
             {rooms.map(r => {
               const stay = activeStaysByRoom.get(r.id);
-              const effStatus = stay ? 'occupied' : r.status;
-              const st = ROOM_STYLE[effStatus] || ROOM_STYLE.free;
+              const effStatus = stay ? 'ocupada' : r.status;
+              const st = ROOM_STYLE[effStatus] || ROOM_STYLE.libre;
               const roomOrdersToday = todayActive.filter(o => o.roomNumber === r.number).length;
               return (
                 <Link key={r.id} to="/admin/rooms"

@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { BedDouble, Banknote, Clock, CheckCircle2, XCircle, ChefHat, Truck, Receipt } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
+import { useCambiarEstadoPedido, usePedidos } from '../../data/consultas';
 import { money } from '../../lib/utils';
-import { Button, Card, Input, Modal, cn } from '../../shared/ui';
+import { AvisoError, Button, Card, Cargando, Input, Modal, cn } from '../../shared/ui';
 import type { Order, OrderStatus } from '../../shared/types';
 
 const STATUS_META: Record<OrderStatus, { label: string; cls: string; bar: string }> = {
@@ -17,27 +17,33 @@ const STATUS_META: Record<OrderStatus, { label: string; cls: string; bar: string
 const statuses: OrderStatus[] = ['pendiente', 'aceptado', 'preparacion', 'camino', 'entregado', 'cancelado'];
 
 export function AdminOrders() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const pedidos = usePedidos();
+  const cambiar = useCambiarEstadoPedido();
+  const orders = pedidos.data ?? [];
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
   const [cancelOrder, setCancelOrder] = useState<Order | null>(null);
   const [cancelReason, setCancelReason] = useState('');
 
-  const reload = () => setOrders(repo.getOrders());
-  useEffect(() => { reload(); const iv = setInterval(reload, 3000); return () => clearInterval(iv); }, []);
-
-  const updateStatus = (id: string, status: OrderStatus, extra?: any) => {
-    const list = repo.getOrders().map(o => o.id === id ? { ...o, status, ...extra } : o);
-    repo.saveOrders(list); reload();
+  const updateStatus = (order: Order, status: OrderStatus, extra?: { motivoCancelacion?: string }) => {
+    cambiar.mutate({ id: order.id, cambio: {
+      estado: status,
+      aceptadoEn: (status === 'aceptado' || status === 'preparacion') ? (order.acceptedAt ?? new Date().toISOString()) : undefined,
+      entregadoEn: status === 'entregado' ? new Date().toISOString() : undefined,
+      motivoCancelacion: extra?.motivoCancelacion,
+    } });
   };
 
   const confirmCancel = () => {
     if (!cancelOrder) return;
-    updateStatus(cancelOrder.id, 'cancelado', { cancelReason: cancelReason.trim() });
+    updateStatus(cancelOrder, 'cancelado', { motivoCancelacion: cancelReason.trim() });
     setCancelOrder(null);
     setCancelReason('');
   };
 
   const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);
+
+  if (pedidos.isPending) return <Cargando />;
+  if (pedidos.isError) return <AvisoError error={pedidos.error} onRetry={() => void pedidos.refetch()} />;
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
@@ -50,7 +56,7 @@ export function AdminOrders() {
         </div>
       </div>
 
-      {/* Status Filter Pills */}
+      {/* Filtros por estado */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         <button onClick={() => setFilter('all')}
           className={cn('shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition',
@@ -124,22 +130,22 @@ export function AdminOrders() {
                 <div className="flex items-center justify-between gap-2 border-t border-line bg-paper/40 px-5 py-3 flex-wrap">
                   <div className="flex gap-2 flex-wrap">
                     {o.status === 'pendiente' && (
-                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o.id, 'aceptado', { acceptedAt: new Date().toISOString() })}>
+                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, 'aceptado')}>
                         <CheckCircle2 size={14} /> Aceptar
                       </Button>
                     )}
                     {o.status === 'aceptado' && (
-                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o.id, 'preparacion')}>
+                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, 'preparacion')}>
                         <ChefHat size={14} /> En cocina
                       </Button>
                     )}
                     {o.status === 'preparacion' && (
-                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o.id, 'camino')}>
+                      <Button variant="secondary" className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, 'camino')}>
                         <Truck size={14} /> En camino
                       </Button>
                     )}
                     {o.status === 'camino' && (
-                      <Button className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o.id, 'entregado', { deliveredAt: new Date().toISOString() })}>
+                      <Button className="!px-3.5 !py-1.5 !text-xs" onClick={() => updateStatus(o, 'entregado')}>
                         <CheckCircle2 size={14} /> Marcar entregado
                       </Button>
                     )}

@@ -150,12 +150,12 @@ export function CartBar({ bottomOffset = 'bottom-0' }: { bottomOffset?: string }
   const { lang } = useLang();
   const pulse = useCart(s => s.pulse);
   const cart = useCart();
-  const { count, total } = useCartTotals();
+  const { count, total, products } = useCartTotals();
   const [bump, setBump] = useState(false);
   useEffect(() => { if (!pulse) return; setBump(true); const id = setTimeout(() => setBump(false), 450); return () => clearTimeout(id); }, [pulse]);
 
   const lastItem = cart.items[cart.items.length - 1];
-  const lastProduct = lastItem ? repo.getProducts().find(p => p.id === lastItem.productId) : null;
+  const lastProduct = lastItem ? products.find(p => p.id === lastItem.productId) : null;
   return (
     <AnimatePresence>
       {count > 0 && (

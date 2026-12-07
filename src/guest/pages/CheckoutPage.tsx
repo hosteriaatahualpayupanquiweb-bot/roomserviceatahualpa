@@ -1,22 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
 import { DoorOpen, Banknote, BedDouble, CheckCircle2, Lock } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
+import { useAjustes, useCatalogo, useHabitaciones } from '../../data/consultas';
+import { registrarPedido } from '../../data/servicios';
 import { useCart, useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { buildWhatsappMessage, whatsappUrl } from '../../lib/whatsapp';
 import { haptic, lineTotal, money, serviceFeeFor } from '../../lib/utils';
 import { PriceLine, TopBar, WhatsAppIcon } from '../components';
+import { AvisoError, Cargando, cn } from '../../shared/ui';
 import type { Order, PaymentMethod } from '../../shared/types';
-import { cn } from '../../shared/ui';
 
 export function CheckoutPage() {
   const { lang } = useLang();
   const cart = useCart();
   const navigate = useNavigate();
-  const settings = repo.getSettings();
-  const products = repo.getProducts();
-  const rooms = repo.getRooms().filter(r => r.active);
+  const catalogo = useCatalogo();
+  const ajustes = useAjustes();
+  const habitaciones = useHabitaciones();
+  const settings = ajustes.data;
+  const products = catalogo.data?.productos ?? [];
+  const rooms = (habitaciones.data ?? []).filter(r => r.active);
 
   const [roomNumber, setRoomNumber] = useState(cart.roomNumber || '');
   const [guestName, setGuestName] = useState(cart.guestName || '');
@@ -41,8 +46,62 @@ export function CheckoutPage() {
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
   const subtotal = detailed.reduce((a, b) => a + b.subtotal, 0);
-  const serviceFee = serviceFeeFor(subtotal, settings);
+  const serviceFee = settings ? serviceFeeFor(subtotal, settings) : 0;
   const total = subtotal + serviceFee;
+
+  const envio = useMutation({
+    mutationFn: () => {
+      const r = rooms.find(x => x.number === roomNumber);
+      return registrarPedido({
+        habitacionId: cart.roomId || r?.id,
+        numero: roomNumber,
+        estanciaId: cart.stayId || undefined,
+        nombreHuesped: guestName.trim() || undefined,
+        metodoPago: payment,
+        notas: notes.trim() || undefined,
+        subtotal,
+        cargoServicio: serviceFee,
+        propina: 0,
+        total,
+        items: detailed.map(d => ({
+          producto_id: d.p.id,
+          nombre: d.p.name[lang],
+          cantidad: d.i.qty,
+          precio_unitario: d.unit,
+          subtotal: d.subtotal,
+          nota: d.i.note,
+          modificadores: d.mods.map(m => ({ name: m.name, priceDelta: m.priceDelta, qty: m.qty })),
+        })),
+      });
+    },
+    onSuccess: ({ id, token }) => {
+      const order: Order = {
+        id, token,
+        roomId: cart.roomId || '', roomNumber, stayId: cart.stayId || undefined,
+        guestName: guestName.trim() || undefined,
+        items: detailed.map(d => ({
+          productId: d.p.id, name: d.p.name[lang], qty: d.i.qty, unitPrice: d.unit,
+          modifiers: d.mods, note: d.i.note, subtotal: d.subtotal,
+        })),
+        subtotal, serviceFee, tip: 0, total,
+        paymentMethod: payment, notes: notes.trim() || undefined,
+        status: 'pendiente', createdAt: new Date().toISOString(),
+      };
+      haptic(20);
+      if (settings) {
+        const msg = buildWhatsappMessage(order, lang);
+        window.open(whatsappUrl(settings.whatsappNumber, msg), '_blank');
+      }
+      cart.clear();
+      navigate(`/confirm/${token}`);
+    },
+  });
+
+  if (catalogo.isPending || ajustes.isPending || habitaciones.isPending) return <Cargando />;
+  if (catalogo.isError || ajustes.isError || habitaciones.isError || !settings) {
+    return <AvisoError error={catalogo.error ?? ajustes.error ?? habitaciones.error}
+      onRetry={() => { void catalogo.refetch(); void ajustes.refetch(); void habitaciones.refetch(); }} />;
+  }
 
   if (detailed.length === 0) {
     return (
@@ -62,42 +121,8 @@ export function CheckoutPage() {
   };
 
   const submit = () => {
-    if (!hasRoom) return;
-    const r = rooms.find(x => x.number === roomNumber);
-    const order: Order = {
-      id: 'ord_' + Date.now(),
-      roomId: cart.roomId || r?.id || `room_${roomNumber}`,
-      roomNumber,
-      stayId: cart.stayId || undefined,
-      guestName: guestName.trim() || undefined,
-      items: detailed.map(d => ({
-        productId: d.p.id,
-        name: d.p.name[lang],
-        qty: d.i.qty,
-        unitPrice: d.unit,
-        modifiers: d.mods,
-        note: d.i.note,
-        subtotal: d.subtotal,
-      })),
-      subtotal,
-      serviceFee,
-      tip: 0,
-      total,
-      paymentMethod: payment,
-      notes: notes.trim() || undefined,
-      status: 'pendiente',
-      createdAt: new Date().toISOString(),
-    };
-    const orders = repo.getOrders();
-    orders.unshift(order);
-    repo.saveOrders(orders);
-    if (r) cart.setRoom(r.id, r.number, cart.stayId || undefined, guestName.trim() || undefined);
-
-    haptic(20);
-    const msg = buildWhatsappMessage(order, lang);
-    window.open(whatsappUrl(settings.whatsappNumber, msg), '_blank');
-    cart.clear();
-    navigate(`/confirm/${order.id}`);
+    if (!hasRoom || envio.isPending) return;
+    envio.mutate();
   };
 
   const payOpts: { id: PaymentMethod; label: string; icon: typeof Banknote }[] = [
@@ -111,8 +136,14 @@ export function CheckoutPage() {
     <div className="min-h-dvh bg-surface pb-32">
       <TopBar title={t('checkout', lang)} />
 
+      {envio.isError && (
+        <div className="mx-4 mt-3 rounded-xl bg-brand-red/10 px-3.5 py-2.5 text-xs font-medium text-brand-red ring-1 ring-brand-red/20">
+          No se pudo enviar el pedido. Revisá la conexión y volvé a intentar.
+        </div>
+      )}
+
       <div className="px-4 pt-4 space-y-5">
-        {/* 1. Seleccionar habitación (Llamativo y obligatorio antes de continuar) */}
+        {/* 1. Selección de habitación (obligatoria antes de continuar) */}
         <section className={cn(
           'rounded-2xl p-4 transition-all',
           hasRoom
@@ -174,7 +205,7 @@ export function CheckoutPage() {
           )}
         </section>
 
-        {/* Rest of the form — locked until a room is selected */}
+        {/* Resto del formulario — bloqueado hasta elegir habitación */}
         <div className={cn('space-y-5 transition-opacity duration-300', !hasRoom && 'pointer-events-none opacity-40 select-none')}>
           {/* 2. Nombre */}
           <section className="space-y-1.5">
@@ -257,9 +288,9 @@ export function CheckoutPage() {
         </div>
       </div>
 
-      {/* 6. Botón final: Ordenar mi pedido con logo WhatsApp */}
+      {/* 6. Botón final: ordenar mi pedido con logo de WhatsApp */}
       <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[440px] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur-xl safe-bottom">
-        <button type="button" onClick={submit} disabled={!hasRoom}
+        <button type="button" onClick={submit} disabled={!hasRoom || envio.isPending}
           className={cn(
             'flex h-13 w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[15.5px] font-bold text-white shadow-lg transition',
             hasRoom
@@ -267,7 +298,7 @@ export function CheckoutPage() {
               : 'bg-muted/40 text-white/80 cursor-not-allowed shadow-none'
           )}>
           <WhatsAppIcon size={20} />
-          <span>{orderBtnLabel} · {money(total)}</span>
+          <span>{envio.isPending ? 'Enviando…' : `${orderBtnLabel} · ${money(total)}`}</span>
         </button>
       </div>
     </div>

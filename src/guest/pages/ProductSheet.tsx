@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Clock, AlertTriangle, Leaf } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useCatalogo } from '../../data/consultas';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, money } from '../../lib/utils';
 import { Img, Stepper } from '../components';
-import { cn } from '../../shared/ui';
+import { AvisoError, Cargando, cn } from '../../shared/ui';
 
 export function ProductSheet() {
   const { id } = useParams();
@@ -15,12 +14,15 @@ export function ProductSheet() {
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
-  useRemoteRefresh(['products']);
-  const product = repo.getProducts().find(p => p.id === id);
+  const catalogo = useCatalogo();
+  const product = (catalogo.data?.productos ?? []).find(p => p.id === id);
 
   const [qty, setQty] = useState(1);
   const [mods, setMods] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState('');
+
+  if (catalogo.isPending) return <Cargando />;
+  if (catalogo.isError) return <AvisoError error={catalogo.error} onRetry={() => void catalogo.refetch()} />;
 
   if (!product) {
     return (
@@ -40,7 +42,7 @@ export function ProductSheet() {
   const modPrice = selectedMods.reduce((a, m) => a + m.priceDelta, 0);
   const unitPrice = product.price + modPrice;
 
-  const removeMods = product.modifiers.filter(m => m.type === 'remove');
+  const removeMods = product.modifiers.filter(m => m.type === 'quitar');
   const extraMods = product.modifiers.filter(m => m.type === 'extra');
 
   const addToCart = () => {
@@ -57,7 +59,7 @@ export function ProductSheet() {
 
   return (
     <div className="min-h-dvh bg-surface pb-28">
-      {/* Photo Hero */}
+      {/* Foto hero */}
       <div className="relative aspect-[4/3] w-full bg-paper-2">
         <Img src={product.urlImagen} alt={product.name[lang]} eager className="h-full w-full" />
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
@@ -68,7 +70,7 @@ export function ProductSheet() {
       </div>
 
       <div className="px-5 pt-5 space-y-6">
-        {/* Title & Metadata */}
+        {/* Título y metadatos */}
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             {product.tags.includes('recomendado') && (
@@ -104,7 +106,7 @@ export function ProductSheet() {
           )}
         </div>
 
-        {/* Modifiers */}
+        {/* Modificadores */}
         {removeMods.length > 0 && (
           <section className="space-y-2">
             <h2 className="eyebrow text-muted">{t('remove_', lang)}</h2>
@@ -148,7 +150,7 @@ export function ProductSheet() {
           </section>
         )}
 
-        {/* Kitchen note */}
+        {/* Nota para cocina */}
         <section className="space-y-2">
           <label className="eyebrow text-muted block">{t('howYouLikeIt', lang)}</label>
           <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder={t('notePlaceholder', lang)}
@@ -156,7 +158,7 @@ export function ProductSheet() {
         </section>
       </div>
 
-      {/* Sticky Bottom CTA */}
+      {/* CTA inferior */}
       <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[440px] border-t border-line bg-surface/95 px-4 py-3 backdrop-blur-xl safe-bottom">
         <div className="flex items-center gap-3">
           <Stepper value={qty} onChange={setQty} min={1} />

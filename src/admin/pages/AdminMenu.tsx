@@ -1,68 +1,67 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Plus, Search, Star, ChevronUp, ChevronDown, Pencil, Trash2,
   Clock, UtensilsCrossed, Eye, EyeOff, Upload, Layers,
 } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import {
+  useActualizarCategoria, useActualizarProducto, useCatalogo, useEliminarCategoria,
+  useEliminarProducto, useGuardarCategoria, useGuardarProducto,
+} from '../../data/consultas';
 import { money } from '../../lib/utils';
-import { Button, Card, Input, Select, Modal, Textarea, cn } from '../../shared/ui';
+import { AvisoError, Button, Card, Input, Select, Modal, Textarea, cn, Cargando } from '../../shared/ui';
 import type { Category, Product, Modifier, Tag, Allergen, Lang } from '../../shared/types';
 
 const TAGS: Tag[] = ['vegano', 'sin_gluten', 'picante', 'recomendado', 'lacteos', 'huevo', 'mariscos', 'frutos_secos'];
 const ALLERGENS: Allergen[] = ['gluten', 'lacteos', 'huevo', 'mariscos', 'soja', 'frutos_secos', 'pescado', 'mostaza'];
 
 export function AdminMenu() {
-  const [cats, setCats] = useState<Category[]>([]);
-  const [prods, setProds] = useState<Product[]>([]);
+  const catalogo = useCatalogo();
+  const guardarCat = useGuardarCategoria();
+  const actualizarCat = useActualizarCategoria();
+  const eliminarCat = useEliminarCategoria();
+  const guardarProd = useGuardarProducto();
+  const eliminarProd = useEliminarProducto();
+  const actualizarProd = useActualizarProducto();
+
+  const cats = useMemo(() => [...(catalogo.data?.categorias ?? [])].sort((a, b) => a.sort - b.sort), [catalogo.data]);
+  const prods = useMemo(() => [...(catalogo.data?.productos ?? [])].sort((a, b) => a.sort - b.sort), [catalogo.data]);
+
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [q, setQ] = useState('');
   const [editingCat, setEditingCat] = useState<Category | null>(null);
   const [editingProd, setEditingProd] = useState<Product | null>(null);
 
-  const reload = () => {
-    setCats(repo.getCategories().sort((a, b) => a.sort - b.sort));
-    setProds(repo.getProducts().sort((a, b) => a.sort - b.sort));
-  };
-  useEffect(reload, []);
-  const sync = useRemoteRefresh(['categories', 'products', 'settings']);
-  useEffect(() => { if (sync) reload(); }, [sync]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const moveCat = (id: string, dir: -1 | 1) => {
-    const sorted = [...cats].sort((a, b) => a.sort - b.sort);
-    const idx = sorted.findIndex(c => c.id === id);
+  const mover = <T extends { id: string; sort: number }>(list: T[], id: string, dir: -1 | 1, aplicar: (a: T, b: T) => void) => {
+    const sorted = [...list].sort((a, b) => a.sort - b.sort);
+    const idx = sorted.findIndex(x => x.id === id);
     const ni = idx + dir;
     if (ni < 0 || ni >= sorted.length) return;
-    const a = { ...sorted[idx] }, b = { ...sorted[ni] };
-    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveCategories(cats.map(c => c.id === a.id ? a : c.id === b.id ? b : c));
-    reload();
+    aplicar(sorted[idx], sorted[ni]);
   };
+
+  const moveCat = (id: string, dir: -1 | 1) =>
+    mover(cats, id, dir, (a, b) => {
+      actualizarCat.mutate({ id: a.id, cambio: { sort: b.sort } });
+      actualizarCat.mutate({ id: b.id, cambio: { sort: a.sort } });
+    });
 
   const moveProd = (id: string, dir: -1 | 1) => {
-    const list = prods.filter(p => selectedCat === 'all' || p.categoryId === selectedCat);
-    const sorted = [...list].sort((a, b) => a.sort - b.sort);
-    const idx = sorted.findIndex(p => p.id === id);
-    const ni = idx + dir;
-    if (ni < 0 || ni >= sorted.length) return;
-    const a = { ...sorted[idx] }, b = { ...sorted[ni] };
-    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveProducts(prods.map(p => p.id === a.id ? a : p.id === b.id ? b : p));
-    reload();
+    const scope = prods.filter(p => selectedCat === 'all' || p.categoryId === selectedCat);
+    mover(scope, id, dir, (a, b) => {
+      actualizarProd.mutate({ id: a.id, cambio: { sort: b.sort } });
+      actualizarProd.mutate({ id: b.id, cambio: { sort: a.sort } });
+    });
   };
 
   const saveCat = (c: Category) => {
-    const list = cats.map(x => x.id === c.id ? c : x);
-    if (!cats.find(x => x.id === c.id)) list.push(c);
-    repo.saveCategories(list); reload(); setEditingCat(null);
+    guardarCat.mutate(c, { onSuccess: () => setEditingCat(null) });
   };
 
   const removeCat = (id: string) => {
     const count = prods.filter(p => p.categoryId === id).length;
     if (count > 0 && !confirm(`Esta categoría tiene ${count} productos asociados. ¿Eliminarla igual?`)) return;
-    repo.saveCategories(cats.filter(c => c.id !== id));
+    eliminarCat.mutate(id);
     if (selectedCat === id) setSelectedCat('all');
-    reload();
   };
 
   const saveProd = (p: Product) => {
@@ -70,20 +69,18 @@ export function AdminMenu() {
       const others = prods.filter(x => x.id !== p.id && x.featured).length;
       if (others >= 6) { alert('Máximo 6 productos destacados'); p.featured = false; }
     }
-    p.updatedAt = new Date().toISOString();
-    const list = prods.map(x => x.id === p.id ? p : x);
-    if (!prods.find(x => x.id === p.id)) list.push(p);
-    repo.saveProducts(list); reload(); setEditingProd(null);
+    guardarProd.mutate(p, { onSuccess: () => setEditingProd(null) });
   };
 
   const removeProd = (id: string) => {
     if (!confirm('¿Eliminar este producto?')) return;
-    repo.saveProducts(prods.filter(p => p.id !== id)); reload();
+    eliminarProd.mutate(id);
   };
 
   const toggleAvail = (id: string) => {
-    repo.saveProducts(prods.map(p => p.id === id ? { ...p, available: !p.available, updatedAt: new Date().toISOString() } : p));
-    reload();
+    const cur = prods.find(p => p.id === id);
+    if (!cur) return;
+    actualizarProd.mutate({ id, cambio: { available: !cur.available } });
   };
 
   const toggleFeatured = (id: string) => {
@@ -93,19 +90,17 @@ export function AdminMenu() {
       alert('Máximo 6 productos destacados');
       return;
     }
-    repo.saveProducts(prods.map(p => p.id === id ? { ...p, featured: !p.featured, updatedAt: new Date().toISOString() } : p));
-    reload();
+    actualizarProd.mutate({ id, cambio: { featured: !cur.featured } });
   };
 
   const changeCategory = (prodId: string, categoryId: string) => {
-    repo.saveProducts(prods.map(p => p.id === prodId ? { ...p, categoryId, updatedAt: new Date().toISOString() } : p));
-    reload();
+    actualizarProd.mutate({ id: prodId, cambio: { categoryId } });
   };
 
   const openNewProduct = () => {
     const targetCat = selectedCat === 'all' ? (cats[0]?.id ?? '') : selectedCat;
     setEditingProd({
-      id: 'prod_' + Date.now(),
+      id: '',
       categoryId: targetCat,
       name: { es: '', en: '', pt: '' },
       description: { es: '', en: '', pt: '' },
@@ -129,6 +124,9 @@ export function AdminMenu() {
     return matchCat && matchQ;
   });
 
+  if (catalogo.isPending) return <Cargando />;
+  if (catalogo.isError) return <AvisoError error={catalogo.error} onRetry={() => void catalogo.refetch()} />;
+
   const activeCatObj = cats.find(c => c.id === selectedCat);
   const availCount = prods.filter(p => p.available).length;
   const featCount = prods.filter(p => p.featured).length;
@@ -145,7 +143,7 @@ export function AdminMenu() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={() => setEditingCat({
-            id: 'cat_' + Date.now(), name: { es: '', en: '', pt: '' },
+            id: '', name: { es: '', en: '', pt: '' },
             description: { es: '', en: '', pt: '' }, sort: cats.length + 1,
             availableFrom: '07:00', availableTo: '01:00', active: true,
           })}>
@@ -157,9 +155,9 @@ export function AdminMenu() {
         </div>
       </div>
 
-      {/* Master-Detail Workspace */}
+      {/* Workspace master-detail */}
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
-        {/* Left: Categories Panel */}
+        {/* Izquierda: categorías */}
         <Card className="p-4 space-y-3 lg:sticky lg:top-6">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-serif text-lg text-ink flex items-center gap-2">
@@ -227,7 +225,7 @@ export function AdminMenu() {
           </div>
         </Card>
 
-        {/* Right: Products Panel */}
+        {/* Derecha: productos */}
         <div className="space-y-4">
           <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -257,7 +255,7 @@ export function AdminMenu() {
                 return (
                   <Card key={p.id} className={cn('p-3.5 transition hover:shadow-md', !p.available && 'opacity-65 bg-paper/40')}>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                      {/* Photo + Reorder */}
+                      {/* Foto + reorden */}
                       <div className="flex items-center gap-2.5 shrink-0">
                         <div className="flex flex-col items-center">
                           <button onClick={() => moveProd(p.id, -1)} disabled={idx === 0} aria-label="Subir"
@@ -290,7 +288,7 @@ export function AdminMenu() {
                           <span className="tnum text-sm font-bold text-brand-deep">{money(p.price)}</span>
                           <span className="text-xs text-muted">/ {p.unit.es}</span>
                           <span className="text-muted">·</span>
-                          {/* Inline category association */}
+                          {/* Asociación de categoría en línea */}
                           <select
                             value={p.categoryId}
                             aria-label={`Categoría de ${p.name.es}`}
@@ -303,7 +301,7 @@ export function AdminMenu() {
                         </div>
                       </div>
 
-                      {/* Actions */}
+                      {/* Acciones */}
                       <div className="flex items-center justify-end gap-1.5 shrink-0 border-t sm:border-t-0 border-line pt-2 sm:pt-0">
                         <button onClick={() => toggleFeatured(p.id)} title={p.featured ? 'Quitar de favoritos' : 'Marcar como favorito'}
                           className={cn('grid h-8 w-8 place-items-center rounded-lg transition',
@@ -333,20 +331,20 @@ export function AdminMenu() {
         </div>
       </div>
 
-      {/* Category Modal */}
+      {/* Modal de categoría */}
       <Modal open={!!editingCat} onClose={() => setEditingCat(null)} subtitle="Carta" title={editingCat?.name.es ? editingCat.name.es : 'Nueva categoría'}>
-        {editingCat && <CatForm cat={editingCat} onSave={saveCat} onCancel={() => setEditingCat(null)} />}
+        {editingCat && <CatForm cat={editingCat} onSave={saveCat} onCancel={() => setEditingCat(null)} guardando={guardarCat.isPending} error={guardarCat.error} />}
       </Modal>
 
-      {/* Product Modal */}
+      {/* Modal de producto */}
       <Modal open={!!editingProd} onClose={() => setEditingProd(null)} subtitle="Producto" title={editingProd?.name.es ? editingProd.name.es : 'Nuevo producto'}>
-        {editingProd && <ProdForm prod={editingProd} cats={cats} onSave={saveProd} onCancel={() => setEditingProd(null)} featuredCount={prods.filter(p => p.featured && p.id !== editingProd.id).length} />}
+        {editingProd && <ProdForm prod={editingProd} cats={cats} onSave={saveProd} onCancel={() => setEditingProd(null)} guardando={guardarProd.isPending} error={guardarProd.error} featuredCount={prods.filter(p => p.featured && p.id !== editingProd.id).length} />}
       </Modal>
     </div>
   );
 }
 
-function CatForm({ cat, onSave, onCancel }: any) {
+function CatForm({ cat, onSave, onCancel, guardando, error }: any) {
   const [c, setC] = useState(cat);
   return (
     <div className="space-y-4">
@@ -399,15 +397,17 @@ function CatForm({ cat, onSave, onCancel }: any) {
         Categoría visible en la carta
       </label>
 
+      {error && <p className="text-xs font-semibold text-brand-red">{String(error)}</p>}
+
       <div className="flex gap-2 justify-end pt-3 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(c)}>Guardar categoría</Button>
+        <Button onClick={() => onSave(c)} disabled={guardando || !c.name.es.trim()}>{guardando ? 'Guardando…' : 'Guardar categoría'}</Button>
       </div>
     </div>
   );
 }
 
-function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
+function ProdForm({ prod, cats, onSave, onCancel, guardando, error, featuredCount = 0 }: any) {
   const [p, setP] = useState(prod);
   const [langTab, setLangTab] = useState<Lang>('es');
 
@@ -424,16 +424,16 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
     ...prev, allergens: prev.allergens.includes(a) ? prev.allergens.filter((x: Allergen) => x !== a) : [...prev.allergens, a],
   }));
   const addMod = () => setP((prev: any) => ({
-    ...prev, modifiers: [...prev.modifiers, { id: 'm_' + Date.now(), name: { es: '', en: '', pt: '' }, type: 'extra', priceDelta: 0 }],
+    ...prev, modifiers: [...prev.modifiers, { id: '', name: { es: '', en: '', pt: '' }, type: 'extra', priceDelta: 0 }],
   }));
-  const updateMod = (id: string, patch: any) => setP((prev: any) => ({
-    ...prev, modifiers: prev.modifiers.map((m: Modifier) => m.id === id ? { ...m, ...patch } : m),
+  const updateMod = (idx: number, patch: any) => setP((prev: any) => ({
+    ...prev, modifiers: prev.modifiers.map((m: Modifier, i: number) => i === idx ? { ...m, ...patch } : m),
   }));
-  const removeMod = (id: string) => setP((prev: any) => ({ ...prev, modifiers: prev.modifiers.filter((m: Modifier) => m.id !== id) }));
+  const removeMod = (idx: number) => setP((prev: any) => ({ ...prev, modifiers: prev.modifiers.filter((_: Modifier, i: number) => i !== idx) }));
 
   return (
     <div className="space-y-4">
-      {/* Photo + Category + Price */}
+      {/* Foto + categoría + precio */}
       <div className="flex items-center gap-4">
         <div className="h-20 w-24 shrink-0 rounded-2xl bg-paper overflow-hidden ring-1 ring-line">
           {p.urlImagen ? <img src={p.urlImagen} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-muted"><UtensilsCrossed size={22} /></div>}
@@ -460,7 +460,7 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
         </div>
       </div>
 
-      {/* Multilingual Name / Description / Unit */}
+      {/* Textos por idioma */}
       <div className="rounded-2xl bg-paper/50 p-3.5 ring-1 ring-line space-y-3">
         <div className="flex items-center justify-between">
           <span className="eyebrow text-muted">Textos por idioma</span>
@@ -486,7 +486,7 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
         </div>
       </div>
 
-      {/* Tags & Allergens */}
+      {/* Etiquetas y alérgenos */}
       <div>
         <div className="eyebrow text-muted mb-1.5">Etiquetas</div>
         <div className="flex flex-wrap gap-1.5">
@@ -513,26 +513,26 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
         </div>
       </div>
 
-      {/* Modifiers */}
+      {/* Modificadores */}
       <div>
         <div className="flex justify-between items-center mb-2">
           <span className="eyebrow text-muted">Modificadores</span>
           <Button type="button" variant="ghost" className="!px-2.5 !py-1 !text-xs" onClick={addMod}><Plus size={13} /> Agregar</Button>
         </div>
         <div className="space-y-2">
-          {p.modifiers.map((m: Modifier) => (
-            <div key={m.id} className="rounded-xl bg-paper/60 p-2.5 ring-1 ring-line space-y-2">
+          {p.modifiers.map((m: Modifier, idx: number) => (
+            <div key={idx} className="rounded-xl bg-paper/60 p-2.5 ring-1 ring-line space-y-2">
               <div className="grid grid-cols-3 gap-1.5">
-                <Input placeholder="ES" className="!py-1.5 !text-xs" value={m.name.es} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, es: e.target.value } })} />
-                <Input placeholder="EN" className="!py-1.5 !text-xs" value={m.name.en} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, en: e.target.value } })} />
-                <Input placeholder="PT" className="!py-1.5 !text-xs" value={m.name.pt} onChange={(e: any) => updateMod(m.id, { name: { ...m.name, pt: e.target.value } })} />
+                <Input placeholder="ES" className="!py-1.5 !text-xs" value={m.name.es} onChange={(e: any) => updateMod(idx, { name: { ...m.name, es: e.target.value } })} />
+                <Input placeholder="EN" className="!py-1.5 !text-xs" value={m.name.en} onChange={(e: any) => updateMod(idx, { name: { ...m.name, en: e.target.value } })} />
+                <Input placeholder="PT" className="!py-1.5 !text-xs" value={m.name.pt} onChange={(e: any) => updateMod(idx, { name: { ...m.name, pt: e.target.value } })} />
               </div>
               <div className="flex gap-2">
-                <Select className="!py-1.5 !text-xs" value={m.type} onChange={(e: any) => updateMod(m.id, { type: e.target.value })}>
-                  <option value="remove">Quitar</option><option value="extra">Extra</option>
+                <Select className="!py-1.5 !text-xs" value={m.type} onChange={(e: any) => updateMod(idx, { type: e.target.value })}>
+                  <option value="quitar">Quitar</option><option value="extra">Extra</option>
                 </Select>
-                <Input type="number" className="!py-1.5 !text-xs" placeholder="$ Extra" value={m.priceDelta} onChange={(e: any) => updateMod(m.id, { priceDelta: Number(e.target.value) })} />
-                <Button type="button" variant="danger" className="!px-2.5 !py-1 !text-xs" onClick={() => removeMod(m.id)}><Trash2 size={13} /></Button>
+                <Input type="number" className="!py-1.5 !text-xs" placeholder="$ Extra" value={m.priceDelta} onChange={(e: any) => updateMod(idx, { priceDelta: Number(e.target.value) })} />
+                <Button type="button" variant="danger" className="!px-2.5 !py-1 !text-xs" onClick={() => removeMod(idx)}><Trash2 size={13} /></Button>
               </div>
             </div>
           ))}
@@ -550,9 +550,11 @@ function ProdForm({ prod, cats, onSave, onCancel, featuredCount = 0 }: any) {
         </label>
       </div>
 
+      {error && <p className="text-xs font-semibold text-brand-red">{String(error)}</p>}
+
       <div className="flex gap-2 justify-end pt-3 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(p)}>Guardar producto</Button>
+        <Button onClick={() => onSave(p)} disabled={guardando || !p.name.es.trim()}>{guardando ? 'Guardando…' : 'Guardar producto'}</Button>
       </div>
     </div>
   );

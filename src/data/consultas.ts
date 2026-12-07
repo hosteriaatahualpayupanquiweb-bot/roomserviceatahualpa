@@ -1,13 +1,13 @@
-import { useEffect } from 'react';
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { db } from '../lib/supabase';
+import { useEffect } from 'react';
+import { db, isSupabaseEnabled } from '../lib/supabase';
 import {
-  actualizarEvento, actualizarHabitacion, actualizarProducto,
-  cambiarEstadoPedido, eliminarCategoria, eliminarEvento, eliminarHabitacion,
-  eliminarHuesped, eliminarProducto, guardarAjustes, guardarCategoria, guardarEvento,
-  guardarHabitacion, guardarHuesped, guardarProducto,
+  actualizarCategoria, actualizarEvento, actualizarHabitacion, actualizarProducto,
+  cambiarEstadoPedido, checkIn, eliminarCategoria, eliminarEvento, eliminarHabitacion,
+  eliminarHuesped, eliminarProducto, exportarTodo, guardarAjustes, guardarCategoria,
+  guardarEvento, guardarHabitacion, guardarHuesped, guardarProducto, hacerCheckOut,
   listarAjustes, listarCatalogo, listarEstadias, listarEventos, listarHabitaciones,
-  listarHuespedes, listarPedidos, obtenerPedido,
+  listarHuespedes, listarPedidos, obtenerPedido, registrarPedido,
   type CambioEstadoPedido,
 } from './servicios';
 
@@ -56,7 +56,7 @@ export function useAjustes() {
   return useQuery({ queryKey: claves.ajustes, queryFn: listarAjustes });
 }
 
-/** Pedido del huésped por token: sondeo corto hasta que llegue a entregado. */
+/** Pedido del huésped por token: sondeo hasta entregado/cancelado. */
 export function usePedido(token: string) {
   return useQuery({
     queryKey: claves.pedido(token),
@@ -71,9 +71,9 @@ export function usePedido(token: string) {
 /* ─────────────────────────── Mutaciones ─────────────────────────── */
 
 /** Mutación genérica: al terminar invalida las teclas indicadas. */
-function usarMutacion<TVariables, TKey extends readonly unknown[]>(
+function usarMutacion<TVariables>(
   fn: (v: TVariables) => Promise<unknown>,
-  clavesInvalidar: readonly TKey[],
+  clavesInvalidar: readonly (readonly unknown[])[],
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -84,36 +84,37 @@ function usarMutacion<TVariables, TKey extends readonly unknown[]>(
   });
 }
 
+export const useRegistrarPedido = () => usarMutacion(registrarPedido, [claves.pedidos]);
+export const useExportarTodo = () => useMutation({ mutationFn: exportarTodo });
+
+type CambioProducto = { id: string; cambio: Parameters<typeof actualizarProducto>[1] };
+type CambioCategoria = { id: string; cambio: Parameters<typeof actualizarCategoria>[1] };
+type CambioEvento = { id: string; cambio: Parameters<typeof actualizarEvento>[1] };
+type CambioHabitacion = { id: string; cambio: Parameters<typeof actualizarHabitacion>[1] };
+type CambioEstado = { id: string; cambio: CambioEstadoPedido };
+
 export const useGuardarCategoria = () => usarMutacion(guardarCategoria, [claves.catalogo]);
+export const useActualizarCategoria = () => usarMutacion((v: CambioCategoria) => actualizarCategoria(v.id, v.cambio), [claves.catalogo]);
 export const useEliminarCategoria = () => usarMutacion(eliminarCategoria, [claves.catalogo]);
 export const useGuardarProducto = () => usarMutacion(guardarProducto, [claves.catalogo]);
-export const useActualizarProducto = () => usarMutacion(
-  (v: { id: string; cambio: Parameters<typeof actualizarProducto>[1] }) => actualizarProducto(v.id, v.cambio),
-  [claves.catalogo],
-);
+export const useActualizarProducto = () => usarMutacion((v: CambioProducto) => actualizarProducto(v.id, v.cambio), [claves.catalogo]);
 export const useEliminarProducto = () => usarMutacion(eliminarProducto, [claves.catalogo]);
 
 export const useGuardarEvento = () => usarMutacion(guardarEvento, [claves.eventos]);
-export const useActualizarEvento = () => usarMutacion(
-  (v: { id: string; cambio: Parameters<typeof actualizarEvento>[1] }) => actualizarEvento(v.id, v.cambio),
-  [claves.eventos],
-);
+export const useActualizarEvento = () => usarMutacion((v: CambioEvento) => actualizarEvento(v.id, v.cambio), [claves.eventos]);
 export const useEliminarEvento = () => usarMutacion(eliminarEvento, [claves.eventos]);
 
 export const useGuardarHabitacion = () => usarMutacion(guardarHabitacion, [claves.habitaciones]);
-export const useActualizarHabitacion = () => usarMutacion(
-  (v: { id: string; cambio: Parameters<typeof actualizarHabitacion>[1] }) => actualizarHabitacion(v.id, v.cambio),
-  [claves.habitaciones, claves.estadias],
-);
+export const useActualizarHabitacion = () => usarMutacion((v: CambioHabitacion) => actualizarHabitacion(v.id, v.cambio), [claves.habitaciones, claves.estadias]);
 export const useEliminarHabitacion = () => usarMutacion(eliminarHabitacion, [claves.habitaciones]);
 
 export const useGuardarHuesped = () => usarMutacion(guardarHuesped, [claves.huespedes]);
 export const useEliminarHuesped = () => usarMutacion(eliminarHuesped, [claves.huespedes]);
 
-export const useCambiarEstadoPedido = () => usarMutacion(
-  (v: { id: string; cambio: CambioEstadoPedido }) => cambiarEstadoPedido(v.id, v.cambio),
-  [claves.pedidos],
-);
+export const useCheckIn = () => usarMutacion(checkIn, [claves.habitaciones, claves.huespedes, claves.estadias]);
+export const useCheckOut = () => usarMutacion(hacerCheckOut, [claves.habitaciones, claves.estadias]);
+
+export const useCambiarEstadoPedido = () => usarMutacion((v: CambioEstado) => cambiarEstadoPedido(v.id, v.cambio), [claves.pedidos]);
 
 export const useGuardarAjustes = () => usarMutacion(guardarAjustes, [claves.ajustes]);
 
@@ -126,6 +127,7 @@ const TABLA_CLAVE: Record<string, readonly (readonly unknown[])[]> = {
   producto_traduccion: [claves.catalogo],
   producto_modificadores: [claves.catalogo],
   modificadores: [claves.catalogo],
+  modificador_traduccion: [claves.catalogo],
   eventos: [claves.eventos],
   evento_traduccion: [claves.eventos],
   habitaciones: [claves.habitaciones],
@@ -134,12 +136,14 @@ const TABLA_CLAVE: Record<string, readonly (readonly unknown[])[]> = {
   pedidos: [claves.pedidos],
   pedido_items: [claves.pedidos],
   ajustes: [claves.ajustes],
+  ajuste_traduccion: [claves.ajustes],
 };
 
-/** Invalida consultas cuando Postgres avisa cambios (admin en vivo, sin polls). */
+/** Invalida consultas cuando Postgres avisa cambios (varios admins en vivo, sin polls). */
 export function useTiempoReal() {
   const qc = useQueryClient();
   useEffect(() => {
+    if (!isSupabaseEnabled) return;
     const canal = db()
       .channel('panel-admin')
       .on('postgres_changes', { event: '*', schema: 'public' }, payload => {

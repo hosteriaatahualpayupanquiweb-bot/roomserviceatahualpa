@@ -1,30 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plus, Search, Phone, Mail, Pencil, Trash2, Users } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { Button, Card, Input, Select, Modal } from '../../shared/ui';
+import { useEliminarHuesped, useGuardarHuesped, useHuespedes } from '../../data/consultas';
+import { Button, Card, Input, Select, Modal, Cargando, AvisoError } from '../../shared/ui';
 import type { Guest } from '../../shared/types';
 
 export function AdminGuests() {
-  const [guests, setGuests] = useState<Guest[]>([]);
+  const huespedes = useHuespedes();
+  const guests = huespedes.data ?? [];
+  const guardar = useGuardarHuesped();
+  const eliminar = useEliminarHuesped();
+
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<Guest | null>(null);
-  const reload = () => setGuests(repo.getGuests());
-  useEffect(reload, []);
 
   const save = (g: Guest) => {
-    const list = guests.map(x => x.id === g.id ? g : x);
-    if (!guests.find(x => x.id === g.id)) list.push(g);
-    repo.saveGuests(list); reload(); setEditing(null);
+    guardar.mutate(g, { onSuccess: () => setEditing(null) });
   };
 
   const remove = (id: string) => {
     if (!confirm('¿Eliminar este huésped?')) return;
-    repo.saveGuests(guests.filter(g => g.id !== id)); reload();
+    eliminar.mutate(id);
   };
 
   const filtered = guests.filter(g =>
     g.fullName.toLowerCase().includes(q.toLowerCase()) || g.whatsapp.includes(q) || (g.email || '').toLowerCase().includes(q.toLowerCase())
   );
+
+  if (huespedes.isPending) return <Cargando />;
+  if (huespedes.isError) return <AvisoError error={huespedes.error} onRetry={() => void huespedes.refetch()} />;
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
@@ -33,7 +36,7 @@ export function AdminGuests() {
           <div className="eyebrow text-brand-terracotta">Directorio</div>
           <h1 className="font-serif text-3xl text-ink">Huéspedes</h1>
         </div>
-        <Button onClick={() => setEditing({ id: 'g_' + Date.now(), fullName: '', whatsapp: '', language: 'es', createdAt: new Date().toISOString() })}>
+        <Button onClick={() => setEditing({ id: '', fullName: '', whatsapp: '', language: 'es', createdAt: new Date().toISOString() })}>
           <Plus size={16} /> Nuevo huésped
         </Button>
       </div>
@@ -88,13 +91,13 @@ export function AdminGuests() {
       )}
 
       <Modal open={!!editing} onClose={() => setEditing(null)} subtitle="Ficha de contacto" title={editing?.fullName ? editing.fullName : 'Nuevo huésped'}>
-        {editing && <GuestForm guest={editing} onSave={save} onCancel={() => setEditing(null)} />}
+        {editing && <GuestForm guest={editing} onSave={save} onCancel={() => setEditing(null)} guardando={guardar.isPending} error={guardar.error} />}
       </Modal>
     </div>
   );
 }
 
-function GuestForm({ guest, onSave, onCancel }: any) {
+function GuestForm({ guest, onSave, onCancel, guardando, error }: any) {
   const [g, setG] = useState(guest);
   return (
     <div className="space-y-4">
@@ -122,9 +125,12 @@ function GuestForm({ guest, onSave, onCancel }: any) {
         <label className="eyebrow text-muted block mb-1">Notas</label>
         <Input placeholder="Preferencias o alergias…" value={g.notes ?? ''} onChange={(e: any) => setG({ ...g, notes: e.target.value })} />
       </div>
+
+      {error && <p className="text-xs font-semibold text-brand-red">{String(error)}</p>}
+
       <div className="flex gap-2 justify-end pt-2 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(g)}>Guardar huésped</Button>
+        <Button onClick={() => onSave(g)} disabled={guardando || !g.fullName.trim()}>{guardando ? 'Guardando…' : 'Guardar huésped'}</Button>
       </div>
     </div>
   );

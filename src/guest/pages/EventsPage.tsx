@@ -1,22 +1,26 @@
 import { useMemo, useState } from 'react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useEventos } from '../../data/consultas';
 import { useLang } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { eventPhase, eventsForDay, useNow, useReveal } from '../../lib/utils';
 import { LangSwitch, SectionTitle } from '../components';
 import { DayProgramme, EventsBanner, kindLabel } from '../events';
+import { AvisoError, Cargando } from '../../shared/ui';
 import type { EventKind } from '../../shared/types';
 import { cn } from '../../shared/ui';
 
 export function EventsPage() {
   const { lang } = useLang();
   const now = useNow();
-  const sync = useRemoteRefresh(['events']);
+  const eventos = useEventos();
   const revealRef = useReveal<HTMLDivElement>();
   const [kind, setKind] = useState<EventKind | 'all'>('all');
 
-  const today = useMemo(() => eventsForDay(repo.getEvents(), now), [sync, Math.floor(now.getTime() / 600000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo(
+    () => eventsForDay(eventos.data ?? [], now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eventos.data, Math.floor(now.getTime() / 600000)]
+  );
   const banner = useMemo(() => {
     const upcoming = today.filter(e => eventPhase(e, now).state !== 'done');
     const list = upcoming.length ? upcoming : today;
@@ -26,6 +30,9 @@ export function EventsPage() {
   const filtered = kind === 'all' ? today : today.filter(e => e.kind === kind);
   const kinds = Array.from(new Set(today.map(e => e.kind)));
   const dateLabel = now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  if (eventos.isPending) return <Cargando />;
+  if (eventos.isError) return <AvisoError error={eventos.error} onRetry={() => void eventos.refetch()} />;
 
   return (
     <div ref={revealRef} className="bg-surface">

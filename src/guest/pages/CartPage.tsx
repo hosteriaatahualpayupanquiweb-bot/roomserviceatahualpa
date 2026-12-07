@@ -1,20 +1,27 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { Trash2, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useAjustes, useCatalogo } from '../../data/consultas';
 import { useCart, useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, lineTotal, money, serviceFeeFor } from '../../lib/utils';
 import { Img, PriceLine, Stepper, TopBar } from '../components';
+import { AvisoError, Cargando } from '../../shared/ui';
 
 export function CartPage() {
   const { lang } = useLang();
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
-  useRemoteRefresh(['products', 'settings']);
-  const products = repo.getProducts();
-  const settings = repo.getSettings();
+  const catalogo = useCatalogo();
+  const ajustes = useAjustes();
+
+  if (catalogo.isPending || ajustes.isPending) return <Cargando />;
+  if (catalogo.isError || ajustes.isError || !catalogo.data || !ajustes.data) {
+    return <AvisoError error={catalogo.error ?? ajustes.error} onRetry={() => { void catalogo.refetch(); void ajustes.refetch(); }} />;
+  }
+
+  const products = catalogo.data.productos;
+  const settings = ajustes.data;
 
   const detailed = cart.items
     .map(i => {
@@ -29,7 +36,7 @@ export function CartPage() {
   const serviceFee = serviceFeeFor(subtotal, settings);
   const total = subtotal + serviceFee;
 
-  // Drink upsell: available drinks not yet in cart
+  // Venta sugestiva de bebidas: disponibles y aún no en el carrito
   const inCartIds = new Set(cart.items.map(i => i.productId));
   const drinkUpsells = products.filter(p => p.available && p.categoryId === 'cat_beb' && !inCartIds.has(p.id)).slice(0, 4);
 

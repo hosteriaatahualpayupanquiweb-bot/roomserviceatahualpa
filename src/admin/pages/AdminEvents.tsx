@@ -1,12 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Plus, CalendarDays, Clock, MapPin, Star, Eye, EyeOff,
   Pencil, Trash2, Copy, ChevronUp, ChevronDown, Upload, Sparkles,
 } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
-import { useRemoteRefresh } from '../../lib/remote';
+import { useActualizarEvento, useEliminarEvento, useEventos, useGuardarEvento } from '../../data/consultas';
 import { money, toMin, useNow } from '../../lib/utils';
-import { Button, Card, Input, Select, Modal, Textarea, cn } from '../../shared/ui';
+import { AvisoError, Button, Card, Input, Select, Modal, Textarea, cn, Cargando } from '../../shared/ui';
 import type { HotelEvent, Lang } from '../../shared/types';
 import { EventsBanner, DayProgramme, kindLabel } from '../../guest/events';
 
@@ -31,7 +30,7 @@ const KIND_COLOR: Record<HotelEvent['kind'], string> = {
 
 function newEvent(sort = 1, dayFilter?: number | 'all'): HotelEvent {
   return {
-    id: 'ev_' + Date.now(),
+    id: '',
     kind: 'gastronomia',
     urlImagen: '',
     start: '19:00',
@@ -54,44 +53,41 @@ function appliesToDay(e: HotelEvent, wd: number) {
 
 export function AdminEvents() {
   const now = useNow(30000);
-  const [events, setEvents] = useState<HotelEvent[]>([]);
+  const eventos = useEventos();
+  const guardar = useGuardarEvento();
+  const actualizar = useActualizarEvento();
+  const eliminar = useEliminarEvento();
+
+  const events = useMemo(() => eventos.data ?? [], [eventos.data]);
+
   const [dayFilter, setDayFilter] = useState<'all' | number>('all');
   const [kindFilter, setKindFilter] = useState<'all' | HotelEvent['kind']>('all');
   const [editing, setEditing] = useState<HotelEvent | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const reload = () => setEvents(repo.getEvents());
-  useEffect(reload, []);
-  const sync = useRemoteRefresh(['events']);
-  useEffect(() => { if (sync) reload(); }, [sync]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const save = (e: HotelEvent) => {
-    const list = events.map(x => x.id === e.id ? e : x);
-    if (!events.find(x => x.id === e.id)) list.push(e);
-    repo.saveEvents(list);
-    reload();
-    setEditing(null);
+    guardar.mutate(e, { onSuccess: () => setEditing(null) });
   };
 
   const remove = (id: string) => {
     if (!confirm('¿Eliminar este evento de la agenda?')) return;
-    repo.saveEvents(events.filter(e => e.id !== id));
-    reload();
+    eliminar.mutate(id);
   };
 
   const duplicate = (e: HotelEvent) => {
-    const copy: HotelEvent = {
+    const copia: HotelEvent = {
       ...e,
-      id: 'ev_' + Date.now(),
+      id: '',
       title: { ...e.title, es: `${e.title.es} (copia)` },
       sort: events.length + 1,
     };
-    setEditing(copy);
+    setEditing(copia);
   };
 
   const toggle = (id: string, field: 'active' | 'featured') => {
-    repo.saveEvents(events.map(e => e.id === id ? { ...e, [field]: !e[field] } : e));
-    reload();
+    const cur = events.find(e => e.id === id);
+    if (!cur) return;
+    actualizar.mutate({ id, cambio: { [field]: !cur[field] } as Partial<Pick<HotelEvent, 'active' | 'featured'>> });
   };
 
   const move = (id: string, dir: -1 | 1) => {
@@ -99,13 +95,12 @@ export function AdminEvents() {
     const idx = bySort.findIndex(e => e.id === id);
     const ni = idx + dir;
     if (ni < 0 || ni >= bySort.length) return;
-    const a = { ...bySort[idx] }, b = { ...bySort[ni] };
-    const tmp = a.sort; a.sort = b.sort; b.sort = tmp;
-    repo.saveEvents(events.map(e => e.id === a.id ? a : e.id === b.id ? b : e));
-    reload();
+    const a = bySort[idx], b = bySort[ni];
+    actualizar.mutate({ id: a.id, cambio: { sort: b.sort } });
+    actualizar.mutate({ id: b.id, cambio: { sort: a.sort } });
   };
 
-  // Chronological sorting (by start time, then sort)
+  // Orden cronológico (por hora de inicio, luego orden)
   const visible = useMemo(() => {
     return events
       .filter(e => (dayFilter === 'all' || appliesToDay(e, dayFilter)) && (kindFilter === 'all' || e.kind === kindFilter))
@@ -113,6 +108,9 @@ export function AdminEvents() {
   }, [events, dayFilter, kindFilter]);
 
   const todayWd = now.getDay();
+
+  if (eventos.isPending) return <Cargando />;
+  if (eventos.isError) return <AvisoError error={eventos.error} onRetry={() => void eventos.refetch()} />;
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
@@ -132,7 +130,7 @@ export function AdminEvents() {
         </div>
       </div>
 
-      {/* Weekly Day Organizer Bar */}
+      {/* Barra organizadora semanal */}
       <Card className="p-3.5 space-y-3">
         <div className="flex items-center justify-between px-1">
           <span className="eyebrow text-muted flex items-center gap-1.5">
@@ -164,7 +162,7 @@ export function AdminEvents() {
           })}
         </div>
 
-        {/* Kind Filter */}
+        {/* Filtro por tipo */}
         <div className="flex gap-1.5 overflow-x-auto pt-1 border-t border-line no-scrollbar">
           <button onClick={() => setKindFilter('all')}
             className={cn('shrink-0 rounded-full px-3 py-1 text-[11.5px] font-semibold transition',
@@ -181,7 +179,7 @@ export function AdminEvents() {
         </div>
       </Card>
 
-      {/* Chronological Timeline */}
+      {/* Línea de tiempo cronológica */}
       {visible.length === 0 ? (
         <Card className="p-12 text-center space-y-3">
           <CalendarDays size={28} className="mx-auto text-muted/60" />
@@ -196,8 +194,8 @@ export function AdminEvents() {
               : (!e.weekdays?.length ? ['Todos los días'] : WEEKDAYS.filter(w => e.weekdays?.includes(w.id)).map(w => w.short));
 
             return (
-              <div key={e.id} className="relative flex gap-3 sm:gap-4 items-stretch">
-                {/* Timeline node */}
+              <div key={e.id || 'nuevo'} className="relative flex gap-3 sm:gap-4 items-stretch">
+                {/* Nodo de la línea */}
                 <div className="relative z-10 mt-5 shrink-0">
                   <div className={cn('grid h-4 w-4 place-items-center rounded-full ring-4 ring-[#F7F3EC]',
                     e.active ? (e.featured ? 'bg-brand-sun' : 'bg-brand-deep') : 'bg-muted/40')} />
@@ -205,7 +203,7 @@ export function AdminEvents() {
 
                 <Card className={cn('flex-1 p-4 transition hover:shadow-md', !e.active && 'opacity-60 bg-paper/40')}>
                   <div className="flex flex-col md:flex-row md:items-center gap-4">
-                    {/* Time + Image */}
+                    {/* Hora + imagen */}
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="w-16 text-center rounded-xl bg-paper px-2 py-2 ring-1 ring-line">
                         <div className="tnum font-serif text-lg font-medium text-brand-deep leading-none">{e.start}</div>
@@ -218,7 +216,7 @@ export function AdminEvents() {
                       </div>
                     </div>
 
-                    {/* Details */}
+                    {/* Detalles */}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold uppercase', KIND_COLOR[e.kind])}>
@@ -254,7 +252,7 @@ export function AdminEvents() {
                       </div>
                     </div>
 
-                    {/* Actions */}
+                    {/* Acciones */}
                     <div className="flex items-center justify-end gap-1 shrink-0 border-t md:border-t-0 border-line pt-2.5 md:pt-0">
                       <div className="flex flex-col mr-1">
                         <button onClick={() => move(e.id, -1)} title="Subir orden" className="p-0.5 text-muted hover:text-ink"><ChevronUp size={14} /></button>
@@ -285,12 +283,12 @@ export function AdminEvents() {
         </div>
       )}
 
-      {/* Create / Edit Modal */}
+      {/* Modal crear/editar */}
       <Modal open={!!editing} onClose={() => setEditing(null)} subtitle="Agenda de la Hostería" title={editing?.title.es ? editing.title.es : 'Nuevo evento'}>
-        {editing && <EventForm ev={editing} onSave={save} onCancel={() => setEditing(null)} />}
+        {editing && <EventForm ev={editing} onSave={save} onCancel={() => setEditing(null)} guardando={guardar.isPending} error={guardar.error} />}
       </Modal>
 
-      {/* Guest Preview Modal */}
+      {/* Vista previa huésped */}
       <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} subtitle="Así lo ve el huésped" title="Vista previa de Agenda">
         <div className="space-y-5">
           <EventsBanner events={visible.filter(e => e.active)} now={now} lang="es" />
@@ -303,7 +301,9 @@ export function AdminEvents() {
   );
 }
 
-function EventForm({ ev, onSave, onCancel }: any) {
+function EventForm({ ev, onSave, onCancel, guardando, error }: {
+  ev: HotelEvent; onSave: (e: HotelEvent) => void; onCancel: () => void; guardando?: boolean; error?: unknown;
+}) {
   const [e, setE] = useState<HotelEvent>(ev);
   const [langTab, setLangTab] = useState<Lang>('es');
 
@@ -311,7 +311,7 @@ function EventForm({ ev, onSave, onCancel }: any) {
     setE(prev => ({ ...prev, [field]: { ...prev[field], [lang]: value } }));
   };
 
-  const onPhoto = (evt: any) => {
+  const onPhoto = (evt: React.ChangeEvent<HTMLInputElement>) => {
     const f = evt.target.files?.[0]; if (!f) return;
     const r = new FileReader();
     r.onload = () => setE(prev => ({ ...prev, urlImagen: r.result as string }));
@@ -328,7 +328,7 @@ function EventForm({ ev, onSave, onCancel }: any) {
 
   return (
     <div className="space-y-4">
-      {/* Photo */}
+      {/* Foto */}
       <div className="flex items-center gap-4">
         <div className="h-20 w-24 shrink-0 rounded-2xl bg-paper overflow-hidden ring-1 ring-line">
           {e.urlImagen ? <img src={e.urlImagen} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-muted"><CalendarDays size={22} /></div>}
@@ -342,7 +342,7 @@ function EventForm({ ev, onSave, onCancel }: any) {
         </div>
       </div>
 
-      {/* Category & Price */}
+      {/* Tipo y precio */}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="eyebrow text-muted block mb-1">Categoría</label>
@@ -356,7 +356,7 @@ function EventForm({ ev, onSave, onCancel }: any) {
         </div>
       </div>
 
-      {/* Multilingual Title / Description / Location */}
+      {/* Textos por idioma */}
       <div className="rounded-2xl bg-paper/50 p-3.5 ring-1 ring-line space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="eyebrow text-muted">Textos por idioma</span>
@@ -434,9 +434,11 @@ function EventForm({ ev, onSave, onCancel }: any) {
         </label>
       </div>
 
+      {Boolean(error) && <p className="text-xs font-semibold text-brand-red">{String(error)}</p>}
+
       <div className="flex gap-2 justify-end pt-3 border-t border-line">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={() => onSave(e)}>Guardar evento</Button>
+        <Button onClick={() => onSave(e)} disabled={guardando || !e.title.es.trim()}>{guardando ? 'Guardando…' : 'Guardar evento'}</Button>
       </div>
     </div>
   );

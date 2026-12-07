@@ -3,7 +3,8 @@ import {
   LayoutDashboard, BedDouble, Users, UtensilsCrossed,
   CalendarDays, Receipt, TrendingUp, Settings, LogOut, ExternalLink,
 } from 'lucide-react';
-import { useAuth } from '../../lib/store';
+import { useSesion } from '../../data/sesion';
+import { useTiempoReal } from '../../data/consultas';
 import { cn } from '../../shared/ui';
 
 const nav = [
@@ -18,8 +19,17 @@ const nav = [
 ];
 
 export function AdminLayout() {
-  const auth = useAuth();
-  if (!auth.isAdmin) return <Navigate to="/admin/login" replace />;
+  const { estado, cerrarSesion } = useSesion();
+  useTiempoReal();
+
+  if (estado === 'cargando') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#F7F3EC]">
+        <p className="text-sm text-muted animate-pulse">Verificando sesión…</p>
+      </div>
+    );
+  }
+  if (estado !== 'admin') return <Navigate to="/admin/login" replace />;
 
   return (
     <div className="min-h-screen flex bg-[#F7F3EC] text-ink">
@@ -52,7 +62,7 @@ export function AdminLayout() {
             <span>Ver carta huésped</span>
             <ExternalLink size={14} />
           </Link>
-          <button onClick={() => auth.logout()}
+          <button onClick={() => void cerrarSesion()}
             className="flex w-full items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-medium text-white/75 hover:bg-white/10 hover:text-white transition">
             <LogOut size={15} />
             <span>Cerrar sesión</span>
@@ -63,7 +73,7 @@ export function AdminLayout() {
       <main className="flex-1 min-w-0 p-4 md:p-7 overflow-auto">
         <div className="md:hidden flex items-center justify-between gap-2 pb-3 mb-2 border-b border-line">
           <div className="font-serif text-base text-brand-deep">Panel de Gestión</div>
-          <button onClick={() => auth.logout()}
+          <button onClick={() => void cerrarSesion()}
             className="inline-flex items-center gap-1.5 rounded-full bg-brand-red/10 px-3 py-1.5 text-xs font-semibold text-brand-red">
             <LogOut size={13} /> Salir
           </button>

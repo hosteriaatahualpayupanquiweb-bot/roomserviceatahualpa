@@ -1,16 +1,21 @@
 import { Link } from 'react-router-dom';
 import { Wifi, Phone, Coffee, Clock, MapPin, Copy, Sparkles } from 'lucide-react';
-import { repo } from '../../data/storage/repository';
+import { useAjustes } from '../../data/consultas';
 import { useLang, useToast } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { haptic, isOpen, useNow } from '../../lib/utils';
 import { LangSwitch, Logo } from '../components';
+import { AvisoError, Cargando } from '../../shared/ui';
 
 export function HotelPage() {
   const { lang } = useLang();
   const toast = useToast();
   const now = useNow();
-  const settings = repo.getSettings();
+  const ajustes = useAjustes();
+
+  if (ajustes.isPending) return <Cargando />;
+  if (ajustes.isError || !ajustes.data) return <AvisoError error={ajustes.error} onRetry={() => void ajustes.refetch()} />;
+  const settings = ajustes.data;
   const open = isOpen(settings.roomServiceFrom, settings.roomServiceTo, now);
 
   const copyWifi = async () => {
