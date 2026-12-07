@@ -24,5 +24,6 @@ export function emailAdmin(usuario: string): string {
   const custom = import.meta.env.VITE_ADMIN_EMAIL as string | undefined;
   if (custom) return custom;
   const name = (usuario || 'admin').trim().toLowerCase().replace(/\s+/g, '-');
+  if (name.includes('@')) return name;
   return `${name}@roomservice.local`;
 }
