@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, X, Plus, Minus, Leaf, Clock, ChevronRight, DoorOpen } from 'lucide-react';
-import { useAjustes, useCatalogo, useEventos, useHabitaciones } from '../../data/consultas';
+import { useAjustes, useCatalogo, useHabitaciones } from '../../data/consultas';
 import { obtenerHabitacionVisitante } from '../../data/servicios';
 import { useCart, useLang, useToast, itemKey } from '../../lib/store';
 import { t } from '../../lib/i18n';
-import { eventPhase, eventsForDay, haptic, isOpen, money, useNow, useReveal, assetUrl } from '../../lib/utils';
+import { haptic, isOpen, money, useNow, assetUrl } from '../../lib/utils';
 import { Img, LangSwitch, Logo } from '../components';
-import { DayProgramme, EventsBanner } from '../events';
 import { AvisoError, Cargando, cn } from '../../shared/ui';
 import type { Product } from '../../shared/types';
 
@@ -20,12 +19,10 @@ export function HomePage() {
   const cart = useCart();
   const toast = useToast();
   const now = useNow();
-  const revealRef = useReveal<HTMLDivElement>();
 
   const catalogo = useCatalogo();
   const ajustes = useAjustes();
   const habitaciones = useHabitaciones();
-  const eventos = useEventos();
 
   const cargando = catalogo.isPending || ajustes.isPending;
   const conError = catalogo.isError || ajustes.isError;
@@ -69,15 +66,6 @@ export function HomePage() {
       .catch(() => { if (vivo) setStatus('error'); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
-
-  // Eventos de hoy para el banner + grilla cronológica
-  const hoyEventos = eventsForDay(eventos.data ?? [], now);
-  const bannerEvents = useMemo(() => {
-    const upcoming = hoyEventos.filter(e => eventPhase(e, now).state !== 'done');
-    const list = upcoming.length ? upcoming : hoyEventos;
-    return [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoyEventos.length, Math.floor(now.getTime() / 60000)]);
 
   const destacados = useMemo(() => productos.filter(p => p.available && p.featured), [productos]);
 
@@ -135,7 +123,7 @@ export function HomePage() {
   }
 
   return (
-    <div ref={revealRef} className="bg-surface">
+    <div className="bg-surface">
       {/* ───── Header pegajoso tipo delivery ───── */}
       <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-xl border-b border-line/80">
         <div className="motif-border motif-thin" />
@@ -238,30 +226,7 @@ export function HomePage() {
             </section>
           )}
 
-          {/* ───── 2. Hoy en la hostería ───── */}
-          {hoyEventos.length > 0 && (
-            <section className="px-4 pt-6 space-y-3">
-              <div className="flex items-baseline justify-between">
-                <div>
-                  <span className="eyebrow !text-[10px] text-brand-terracotta">
-                    {now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
-                  </span>
-                  <h2 className="font-serif text-[24px] font-normal leading-tight">{t('todayAtHotel', lang)}</h2>
-                </div>
-                <Link to="/events" className="inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand-deep">
-                  {t('seeAll', lang)} <ChevronRight size={14} />
-                </Link>
-              </div>
-
-              <EventsBanner events={bannerEvents} now={now} lang={lang} />
-
-              <div className="rounded-[22px] bg-paper px-4 py-1 ring-1 ring-line/70">
-                <DayProgramme events={hoyEventos.slice(0, 4)} now={now} lang={lang} />
-              </div>
-            </section>
-          )}
-
-          {/* ───── 3. Carta completa por secciones ───── */}
+          {/* ───── 2. Carta completa por secciones ───── */}
           <div className="px-4 pt-2">
             {categorias.map(c => {
               const items = productos.filter(p => p.categoryId === c.id);
