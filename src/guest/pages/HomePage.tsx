@@ -103,13 +103,22 @@ export function HomePage() {
 
   const open = isOpen(settings?.roomServiceFrom, settings?.roomServiceTo, now);
 
-  const selectDemoRoom = (rNum: string) => {
+  const selectDemoRoom = async (rNum: string) => {
     const r = rooms.find(x => x.number === rNum);
     if (!r) return;
-    cart.setRoom(r.id, r.number);
+    haptic();
+    try {
+      const h = await obtenerHabitacionVisitante(rNum);
+      const estancia = h?.estancia ?? undefined;
+      if (estancia?.huesped_idioma && ['es', 'en', 'pt'].includes(estancia.huesped_idioma)) {
+        useLang.getState().setLang(estancia.huesped_idioma as 'es' | 'en' | 'pt');
+      }
+      cart.setRoom(h?.id ?? r.id, h?.numero ?? r.number, estancia?.id, estancia?.huesped_nombre ?? '');
+    } catch {
+      cart.setRoom(r.id, r.number);
+    }
     setStatus('ok');
     setRoomPicker(false);
-    haptic();
     toast.show(`${t('room', lang)} ${r.number}`);
   };
 
@@ -118,6 +127,79 @@ export function HomePage() {
     return (
       <div className="bg-surface p-4">
         <AvisoError error={catalogo.error ?? ajustes.error} onRetry={() => { void catalogo.refetch(); void ajustes.refetch(); }} />
+      </div>
+    );
+  }
+
+  /* ───── Splash de bienvenida y selección obligatoria de habitación ───── */
+  if (status === 'noroom' && !cart.roomNumber) {
+    return (
+      <div className="relative min-h-dvh flex flex-col justify-between overflow-hidden bg-night text-white">
+        <img src={assetUrl('/img/hero/montanas.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover animate-ken" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,16,14,.78)_0%,rgba(21,16,14,.35)_38%,rgba(21,16,14,.94)_82%,#15100E_100%)]" />
+
+        <div className="relative z-10">
+          <div className="motif-border motif-thin" />
+          <div className="flex items-center justify-between px-5 pt-4">
+            <Logo light />
+            <LangSwitch light />
+          </div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: .55, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 px-5 pb-7 pt-10 space-y-5"
+        >
+          <div>
+            <div className="eyebrow text-brand-sun">Perdido en las Cerrazones · Tafí Viejo</div>
+            <h1 className="mt-2 font-serif text-[34px] leading-[1.04] font-light text-balance">
+              {lang === 'en'
+                ? <>Welcome to <em className="italic text-brand-sun font-normal">Room Service</em></>
+                : lang === 'pt'
+                  ? <>Bem-vindo ao <em className="italic text-brand-sun font-normal">Room Service</em></>
+                  : <>Bienvenido a <em className="italic text-brand-sun font-normal">Room Service</em></>}
+            </h1>
+            <p className="mt-2 text-[14px] text-white/80 leading-relaxed">
+              {lang === 'en'
+                ? 'Hostería Atahualpa Yupanqui. Select your room to open the menu and place your order.'
+                : lang === 'pt'
+                  ? 'Hostería Atahualpa Yupanqui. Selecione seu quarto para abrir o cardápio e fazer seu pedido.'
+                  : 'Hostería Atahualpa Yupanqui. Elegí tu habitación para abrir la carta y hacer tu pedido.'}
+            </p>
+          </div>
+
+          <div className="rounded-3xl bg-surface/95 p-4 text-ink shadow-2xl backdrop-blur-xl ring-1 ring-white/20">
+            <div className="flex items-center justify-between mb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-deep">
+                <DoorOpen size={14} />
+                {lang === 'en' ? 'Step 1 · Select your room' : lang === 'pt' ? 'Passo 1 · Escolha seu quarto' : 'Paso 1 · Elegí tu habitación'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                <span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-[#3C8D40] animate-pulse-dot' : 'bg-muted/50'}`} />
+                {open ? t('kitchenOpen', lang) : t('kitchenClosed', lang)}
+              </span>
+            </div>
+
+            {rooms.length === 0 ? (
+              <p className="py-4 text-center text-xs text-muted">{t('cargando', lang)}</p>
+            ) : (
+              <div className="grid grid-cols-5 gap-2">
+                {rooms.map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => void selectDemoRoom(r.number)}
+                    className="tnum h-11 rounded-xl bg-paper text-sm font-bold text-ink ring-1 ring-line transition hover:bg-brand-deep hover:text-white hover:ring-brand-deep active:scale-95"
+                  >
+                    {r.number}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
       </div>
     );
   }

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import { UtensilsCrossed, CalendarDays, Info } from 'lucide-react';
 import { CartBar, Toast } from './components';
-import { useLang } from '../lib/store';
+import { useCart, useLang } from '../lib/store';
 import { t } from '../lib/i18n';
 import { cn } from '../shared/ui';
 
@@ -12,9 +12,11 @@ const HIDE_CHROME = ['/cart', '/checkout', '/confirm', '/product'];
 export function GuestLayout() {
   const { pathname } = useLocation();
   const { lang } = useLang();
+  const roomNumber = useCart(s => s.roomNumber);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
-  const showChrome = !HIDE_CHROME.some(p => pathname.startsWith(p));
+  const onSplash = pathname === '/' && !roomNumber;
+  const showChrome = !onSplash && !HIDE_CHROME.some(p => pathname.startsWith(p));
 
   const isMenu = pathname === '/' || pathname.startsWith('/r/') || pathname === '/menu';
   const isEvents = pathname === '/events';
