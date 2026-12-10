@@ -361,6 +361,13 @@ export function HomePage() {
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={() => { cart.setRoom(null, null); setStatus('noroom'); setRoomPicker(false); }}
+                className="mt-4 w-full rounded-xl bg-paper py-2.5 text-xs font-semibold text-muted ring-1 ring-line hover:text-ink transition"
+              >
+                {lang === 'en' ? 'Back to welcome screen' : lang === 'pt' ? 'Voltar para a tela inicial' : 'Volver a la pantalla de bienvenida'}
+              </button>
             </motion.div>
           </motion.div>
         )}
