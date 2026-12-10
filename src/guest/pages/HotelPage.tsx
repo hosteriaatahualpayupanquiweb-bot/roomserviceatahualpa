@@ -36,7 +36,7 @@ export function HotelPage() {
       <div className="px-4 pt-5 space-y-4">
         {/* Hero Card */}
         <div className="relative overflow-hidden rounded-3xl bg-night text-white">
-          <img src={assetUrl('/img/hero/montanas.jpg')} alt="" className="h-44 w-full object-cover opacity-80" />
+          <img src={assetUrl('/img/hero/ok.jpg')} alt="Hostería Atahualpa Yupanqui" className="h-44 w-full object-cover opacity-85" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,16,14,.1)_0%,rgba(21,16,14,.92)_100%)]" />
           <div className="absolute inset-x-0 bottom-0 p-5">
             <div className="eyebrow text-brand-sun">Tafí Viejo · Tucumán</div>

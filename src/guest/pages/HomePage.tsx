@@ -135,7 +135,7 @@ export function HomePage() {
   if (status === 'noroom' && !cart.roomNumber) {
     return (
       <div className="relative min-h-dvh flex flex-col justify-between overflow-hidden bg-night text-white">
-        <img src={assetUrl('/img/hero/montanas.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover animate-ken" />
+        <img src={assetUrl('/img/hero/ok.jpg')} alt="Hostería Atahualpa Yupanqui" className="absolute inset-0 h-full w-full object-cover animate-ken" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,16,14,.78)_0%,rgba(21,16,14,.35)_38%,rgba(21,16,14,.94)_82%,#15100E_100%)]" />
 
         <div className="relative z-10">
